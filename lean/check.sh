@@ -13,9 +13,11 @@ for path in "$@"; do
 done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
-if [[ ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
+if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
+    Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.lean \
     Mathlib/LinearAlgebra/Matrix/PosDef.lean Mathlib/Data/Real/StarOrdered.lean \
     Mathlib/Data/Matrix/Rank.lean Mathlib/LinearAlgebra/Dimension/StrongRankCondition.lean \
     Mathlib/LinearAlgebra/Matrix/NonsingularInverse.lean \
@@ -27,7 +29,8 @@ lean --version
 export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          Parity Refinement Optimized BinaryCheck BinaryData IntervalCheck IntervalData Census
-         Dyadic Frobenius RobustRank ErrorReplay ErrorSpectrum)
+         Dyadic Frobenius RobustRank ErrorReplay ErrorSpectrum
+         Modular TwoSite Truncation Probes)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

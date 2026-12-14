@@ -191,3 +191,51 @@ integral. The following results formalize the matrix estimate in
 
 Run `python examples/export_error.py > DyadicCase.lean` followed by
 `bash lean/check.sh DyadicCase.lean`. Each export is a standalone module.
+
+## Modular inequality (v0.6.1)
+
+The reference is the [two-error proof](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1953-L2190).
+There are two separate routes in namespace `ATG.Modular`.
+
+### Direct two-site estimate
+
+[TwoSite.lean](TwoSite.lean) proves `two_site` for the explicit functional
+D log₂(rank). The only tensor input is the real matrix theorem of v0.6
+with its block and grid hypotheses. Positivity of θ forces ε < 1/3.
+Bounding the log penalty plus ε² by α gives rank ≥ θr. Taking logs
+gives a deficit at most −θ log₂ θ after weighting by θ, per unit distance.
+This is at most the ternary entropy. No transfer or flux hypothesis occurs.
+Identification with the supremum over the whole flat is outside this result.
+
+`theta_pos_iff` checks the strict threshold (1+3ε)^(b+q) < 2^q.
+`integral_case` specializes to b = ε = 0 with arbitrary grid error.
+The generated example uses the same verified rank bound as the general
+proof. It checks the threshold at ε² = 1/512 and takes D = 1.
+
+### General conditional estimate
+
+1. [Modular.lean](Modular.lean) bounds the product of two binomial
+   coefficients M by testing against any positive probability triple
+   (t,a,b) summing to one. M t^z a^l b^g ≤ 1 gives a linear bound on
+   log₂ M. Summing at a common cutoff avoids a separate Jensen step.
+   The count caps imply tL ≤ aZ and tG ≤ bZ for aggregate counts.
+   Thus the comparison in `BoxComparison` gives a bound with additive
+   slack. Continuity of x log x sends the slack and cutoff offsets to
+   zero from above, even at zero weights. `spectral_from_box` connects
+   the result to the previous spectral estimate.
+2. [Probes.lean](Probes.lean) proves that two copies of the selector
+   probes suffice by bounding the bit count by twice the volume.
+   `remove_probes` uses a quarter of the requested slack for each
+   unit of loss. `modular_from_probes` takes `ProbeComparison` as an
+   explicit premise. This states existence of a finite retained count
+   profile and simultaneous imaged cost bounds reaching the flux budget
+   for every strict cutoff and positive slack.
+3. [Truncation.lean](Truncation.lean) separately proves exponential
+   decay of the scalar binomial tail and a common ceiling exponent
+   for a signed sum after clearing denominators. These estimates do
+   not establish the finite comparison. In particular the signed
+   permutation expectation, lattice boundary code, flux theorem and
+   transfer from flat values to probe bounds are still required.
+
+The script compiles all four modules and prints axiom dependencies.
+An axiom audit does not remove explicit hypotheses from a theorem.
