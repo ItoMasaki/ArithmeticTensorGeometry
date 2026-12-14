@@ -30,10 +30,17 @@ def _scalar(value):
 
 
 def _array(tensor, max_entries):
+    limit = _integer(max_entries, "max_entries")
+    # Keep torch optional. Replay also accepts tensors on accelerators or
+    # attached to a gradient graph, without an implicit NumPy conversion.
+    if hasattr(tensor, "detach") and hasattr(tensor, "numel"):
+        if tensor.numel() > limit:
+            raise ValueError("tensor exceeds max_entries")
+        tensor = tensor.detach().cpu().tolist()
     array = np.asarray(tensor, dtype=object)
     if not array.ndim or not array.size:
         raise ValueError("expected a nonempty tensor with at least one axis")
-    if array.size > _integer(max_entries, "max_entries"):
+    if array.size > limit:
         raise ValueError("tensor exceeds max_entries")
     return np.fromiter((_scalar(x) for x in array.flat), dtype=object,
                        count=array.size).reshape(array.shape)

@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml/badge.svg)](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml)
 
-A Python library for spectral bounds on placed tensors, exact costs of shared indices and finite abelian codes, and finite two-error bounds. Includes an optional differentiable PyTorch backend.
+A Python library for spectral bounds on placed tensors, exact costs of shared indices and finite abelian codes, and finite two-error bounds. The optional PyTorch backend optimizes CP decompositions and local maps. Lean checks the refinement rules and selected certificates.
 
 **同じランクを持つテンソルでも、添字をどこで共有するかによって幾何学的なコストは変わります。** このライブラリでは、OpenAI のプレプリント [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) の有限次元の例を再現し、点の配置や添字の次元を変えて試せます。独立した実験用実装です。
 
@@ -41,6 +41,69 @@ w(Y)=\sum_\nu\Delta(I_\nu)\log_2 d_\nu .
 $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
+
+## v0.4.0　PyTorch で分解と局所線形写像を最適化する
+
+[実行例](examples/optimize_bounds.py)では、正三角形に置いた $2\times2\times2$ テンソルのうち、成分 $T_{000}$ だけが 0 で残りが 1 の場合を調べます。
+
+```bash
+python -m pip install ".[torch]"
+python examples/optimize_bounds.py
+```
+
+```python
+import sympy as sp
+import torch
+from arithmetic_tensor_geometry import torch_backend as tb
+
+points = [(0, 0), (1, 0), (sp.Rational(1, 2), sp.sqrt(3) / 2)]
+T = torch.ones((2, 2, 2), dtype=torch.float64)
+T[0, 0, 0] = 0
+run = tb.optimize_bounds(T, points, rank=2, size=2, seed=0)
+
+print(run.baseline.lower, run.baseline.upper)  # 1, (3/2) log₂ 3
+print(run.bounds.lower, run.bounds.upper)      # 3/2, 3/2
+assert run.bounds.is_exact and run.bounds.verify(T, points)
+print(run.cp.relative_error, run.local.relative_error)
+print(run.cp.witness.maps)                     # 厳密な再構成行列
+print(run.local.witness.maps)                  # 厳密な抽出行列
+```
+
+この例では $u=(1,1)^\mathsf{T}$、$e_0=(1,0)^\mathsf{T}$ とすると
+$T=u^{\otimes 3}-e_0^{\otimes 3}$ と分解できます。逆方向の写像でも共有対角テンソルを取り出せるので、上下界が一致します。[Lean の具体的な証明](lean/Optimized.lean)で両方向を確認できます。
+
+### 何を最適化するか
+
+| API | 目的 | 検証に成功した場合 |
+| --- | --- | --- |
+| `tb.optimize_cp(T, rank=r)` | $r$ 個のランク 1 テンソルの和で $T$ を再構成する | 上界の根拠を返す |
+| `tb.optimize_local_maps(T, size=q, support=I)` | 各軸の行列を学習し、$T$ を $D_I(q)$ に写す | 下界の根拠を返す |
+| `tb.optimize_bounds(T, points, rank=r, size=q)` | 両方を実行し、v0.3 の探索区間を更新する | 改善した端点だけを採用する |
+
+`support` は下界で対角添字を共有する軸の番号です。省略時は全軸を使い、指定外の軸は 1 次元に写します。`rank` は試す CP 項数です。最小ランクを主張するものではありません。
+
+- **数値探索**　複数の初期値から Adam で相対フロベニウス誤差の二乗を最小化します。既定値は `steps=300, restarts=8, lr=0.05, seed=0` です。各試行をバッチとして処理します。入力の勾配や乱数状態は変更しません。
+- **結果の読み方**　`MapFit.maps` は数値行列、`initial_error` と `relative_error` は最良の初期誤差と探索後の誤差です。近似結果を `tb.cp_reconstruct(fit.maps)` や `tb.restrict(T, fit.maps)` で再計算できます。再計算時にはデバイスと型をそろえてください。
+- **厳密な再検査**　各項のスケールを整理し、方向を有理数に近似します。小規模な場合は一つの行列を有理数体またはガウス有理数体上で解き直します。`max_denominator=16` は方向の近似に使う分母の上限です。元の入力に対する全成分の厳密一致を確認できた場合だけ `witness` を返します。失敗時は `None` になり、対応する端点を維持します。
+- **入力と規模**　v0.3 と同じ係数範囲の非零テンソルを扱います。ゼロ入力は `search_bounds` を使います。PyTorch 入力は対応する型・デバイスを引き継ぎ、`dtype` と `device` で変更できます。数値探索は float32、float64、complex64、complex128 に対応し、厳密検査は CPU 上で行います。`max_entries=100_000` を入力と各行列に適用し、全初期値のパラメータ数と最大中間配列の要素数の合計を 1,600 万までに制限しています。
+
+### 二値テンソル全件での追試
+
+一辺 1 の正三角形上で、非零の二値 $2\times2\times2$ テンソル全 255 件を列挙しました。v0.3 の既定の探索で上下界が離れた 138 件に限り、上記の設定で `rank=2, size=2` を試した結果です。
+
+| 探索 | 上下界が一致 | 区間が残った件数 |
+| --- | ---: | ---: |
+| v0.3 | 117 件 | 138 件 |
+| v0.4 を追加 | **203 件** | 52 件 |
+
+今回の実行では下界が 86 件、上界が 23 件で改善しました。上界が改善した 23 件は下界も改善したため、新たに確定した件数は 86 件です。この全 86 件について、[Lean で行列の全成分を再検査](lean/BinaryData.lean)し、[スペクトル汎関数の仮定](lean/README.md)と正三角形の半周長のもとで値が $3/2$ であることを証明しました。探索の収束や任意の入力での成功率は保証していません。
+
+```bash
+python examples/benchmark_binary.py
+bash lean/check.sh
+```
+
+集計には PyTorch 2.6.0 CPU、float64 を使用しました。環境によって最適化の経路や復元できる行列が変わる場合があります。再計算した行列を Lean で検証する手順は [lean/README.md](lean/README.md) にあります。
 
 ## v0.3.0　一般テンソルの上下界を探索する
 
@@ -273,12 +336,12 @@ loss.backward()
 print(xy.grad)
 ```
 
-凸包の頂点選択は CPU で行い、辺の長さは入力テンソル上で計算します。凸包の頂点が入れ替わる場所や点の衝突では微分が一意に定まらないことがあります。PyTorch がない環境ではこの追加テストのみスキップされます。
+凸包の頂点選択は CPU で行い、辺の長さは入力テンソル上で計算します。凸包の頂点が入れ替わる場所や点の衝突では微分が一意に定まらないことがあります。PyTorch がない環境では PyTorch 関連のテストをスキップします。
 
 ## 計算の範囲
 
 - `cost()`、`cut_rank(left)` は添字の記述から計算します。`dense()` は要素数が既定で 100 万を超えると停止します。各軸では後に指定した添字ほど速く変わります。
-- `flatten(tensor, left)` は左側の軸を行、残りを列にまとめます。`exact_rank(matrix)` は小規模な整数行列に対して有理数体上のランクを返します。一般の CP ランクは扱いません。
+- `flatten(tensor, left)` は左側の軸を行、残りを列にまとめます。`exact_rank(matrix)` は小規模な整数行列に対して有理数体上のランクを返します。一般の最小 CP ランクを決定する機能はありません。
 - `restrict(tensor, maps)` は各軸に 1 枚ずつ、形状 `(出力次元, 入力次元)` の行列を作用させます。NumPy と PyTorch の両方で利用できます。
 - 厳密な記号式を返す API と、浮動小数点で値を返す API を区別してください。一般テンソルの上下界が一致した場合は厳密値を返します。漸近定理の証明、数体上の比較定理は対象外です。
 

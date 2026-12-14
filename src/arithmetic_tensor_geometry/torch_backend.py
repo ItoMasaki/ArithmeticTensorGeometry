@@ -1,12 +1,25 @@
-"""Optional PyTorch operations on products of shared indices."""
+"""Optional PyTorch operations, decompositions and local-map optimization."""
 
 from collections.abc import Iterable
 from math import log2
 
 import torch
 
+from ._optimization import (
+    MapFit,
+    OptimizedBounds,
+    cp_reconstruct,
+    optimize_bounds,
+    optimize_cp,
+    optimize_local_maps,
+)
 from .geometry import convex_hull
 from .product import SharedProduct
+
+__all__ = [
+    "MapFit", "OptimizedBounds", "cost", "cp_reconstruct", "dense", "optimize_bounds",
+    "optimize_cp", "optimize_local_maps", "restrict",
+]
 
 
 def cost(model: SharedProduct, points: torch.Tensor) -> torch.Tensor:
