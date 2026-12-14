@@ -1,6 +1,7 @@
-"""Planar arithmetic tensor geometry for shared indices and abelian codes."""
+"""Planar arithmetic tensor geometry and certified spectral bounds."""
 
 from .bounds import TwoErrorBound
+from .certificates import DiagonalWitness
 from .codes import AbelianCode
 from .exact import (
     ExactSharedProduct,
@@ -13,8 +14,10 @@ from .exact_bounds import ExactTwoErrorBound
 from .geometry import convex_hull, diameter, half_perimeter
 from .linear import exact_rank, flatten, restrict
 from .product import SharedIndex, SharedProduct
+from .search import SpectralBounds, search_bounds
 
 __all__ = [
+    "DiagonalWitness", "SpectralBounds", "search_bounds",
     "SharedIndex", "SharedProduct", "TwoErrorBound",
     "ExactSharedProduct", "ExactTwoErrorBound", "AbelianCode", "evaluate",
     "convex_hull", "diameter", "half_perimeter",

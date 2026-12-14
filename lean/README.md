@@ -44,3 +44,12 @@ supply the half-perimeter function for Δ.
 The proof does not construct those systems, prove the geometric normalization,
 verify Python or SymPy, or assert that the search always closes the gap.
 The checker prints the axiom dependencies of the key theorems.
+
+## Worked certificate
+
+[Parity.lean](Parity.lean) checks the two concrete triples of local matrices
+for the even-parity tensor in [the Python example](../examples/search_bounds.py).
+For the unnormalized Hadamard matrix $H$, the lower maps are
+$(H/4,H,H)$ and the upper maps are $(2H,H/2,H/2)$. The proof checks
+all eight coefficients of each image. Given $\Delta(\{0,1,2\})=3/2$
+and the family assumptions above, `ATG.Parity.exact_value` yields $3/2$.

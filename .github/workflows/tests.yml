@@ -34,6 +34,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python examples/verify.py
       - run: python examples/exact.py
+      - run: python examples/search_bounds.py
       - name: Check gradient descent against the equilateral triangle center
         if: matrix.python == '3.12'
         run: python examples/optimize.py

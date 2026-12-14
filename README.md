@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml/badge.svg)](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml)
 
-A Python library for exact planar costs of shared indices and finite abelian codes, cut ranks and finite two-error bounds. Includes an optional differentiable PyTorch backend.
+A Python library for spectral bounds on placed tensors, exact costs of shared indices and finite abelian codes, and finite two-error bounds. Includes an optional differentiable PyTorch backend.
 
 **同じランクを持つテンソルでも、添字をどこで共有するかによって幾何学的なコストは変わります。** このライブラリでは、OpenAI のプレプリント [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) の有限次元の例を再現し、点の配置や添字の次元を変えて試せます。独立した実験用実装です。
 
@@ -41,6 +41,83 @@ w(Y)=\sum_\nu\Delta(I_\nu)\log_2 d_\nu .
 $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
+
+## v0.3.0　一般テンソルの上下界を探索する
+
+`search_bounds` はテンソルの成分と点の配置を受け取り、平面上のスペクトル量 $\mathcal P_2(T)$ を挟む区間と、両端を検証できる局所線形写像を返します。入力の分解や符号の構造を事前に指定する必要はありません。
+
+[実行例](examples/search_bounds.py)は `python examples/search_bounds.py` で再現できます。次の例では、正三角形に置いた 3 軸の XOR テンソルを調べます。
+
+```python
+import numpy as np
+import sympy as sp
+from arithmetic_tensor_geometry import search_bounds
+
+xy = [(0, 0), (1, 0), (sp.Rational(1, 2), sp.sqrt(3) / 2)]
+parity = np.array([[[1, 0], [0, 1]], [[0, 1], [1, 0]]])
+
+base = search_bounds(parity, xy, basis_changes=False)
+print(base.lower, base.upper)               # 1 3
+
+result = search_bounds(parity, xy, budget=128)
+print(result.lower, result.upper)           # 3/2 3/2
+print(result.gap, result.is_exact)          # 0 True
+print(result.verify(parity, xy))            # True
+print(result.lower_witness.method)          # hadamard/coordinate
+print(result.upper_witness.method)          # hadamard/fibers
+```
+
+| 正三角形での入力 | 下界 | 上界 | 結果 |
+| --- | ---: | ---: | --- |
+| XOR、元の基底のみ | 1 | 3 | 区間 |
+| XOR、基底変換あり | 1.5 | 1.5 | 厳密値 |
+| W テンソル（001, 010, 100 のみ 1） | 1 | 約 2.37744 | 区間 |
+
+### なぜ区間が得られるのか
+
+$X\le Y$ を「各点で別々に線形写像を作用させて $Y$ から $X$ を作れる」と定義します。探索で次の 2 つの変換が見つかったとします。
+
+$$
+D_I(q)\ \le\ T\ \le\ D_J(r).
+$$
+
+原論文の単調性と共有添字の値を使うと、どの適合するスペクトル汎関数についても両端の値が共通なので、上限を取っても次の不等式が成り立ちます。
+
+$$
+\Delta(I)\log_2 q \le \mathcal P_2(T) \le \Delta(J)\log_2 r.
+$$
+
+- **下界**　座標の選択と行のスケーリングで対角テンソルを取り出します。ほかの軸を固定または総和して得た行列から、可逆な小行列を使って取り出す方法も試します。対角以外の成分の消滅まで検査します。
+- **上界**　分離可能な軸を切り出し、非ゼロのファイバー（1 軸以外を固定したベクトル）や行列スライスのランク分解から CP 分解を構成します。元の全成分との一致を検査します。
+- **基底の探索**　小規模な配列では各軸の列空間への圧縮を試し、全軸の長さが 2 の場合はアダマール変換も試します。得られた写像を元の基底に戻して再検査します。
+- **停止判定**　検証済みの下界の最大値と上界の最小値を保持します。`is_exact` は記号式の一致で判定します。幅が小さいだけの区間はそのまま返します。
+
+[Lean 4 の証明と実行手順](lean/README.md)では、原論文の上記の性質と汎関数の族が空でないことを仮定して、局所写像による上下界、有限回の区間の更新、両端一致時の厳密性を証明しています。[XOR の証明](lean/Parity.lean)では、下の具体的な写像を使って両方向の全成分も検査します。Python の探索コード自体や、任意の入力で上下界がいつか一致することは証明対象に含みません。
+
+### 候補を個別に検査する
+
+`DiagonalWitness(support, size, maps)` は、対角添字を使う点番号、添字の次元、各点の行列を保持します。行列の形状はすべて `(出力次元, 入力次元)` です。対角側の次元は `support` 内で `size`、外で 1 です。
+
+```python
+from arithmetic_tensor_geometry import DiagonalWitness
+
+# 上の XOR テンソルを使う。H は正規化していないアダマール行列。
+H = sp.Matrix([[1, 1], [1, -1]])
+lo = DiagonalWitness((0, 1, 2), 2, [H / 4, H, H])
+hi = DiagonalWitness((0, 1, 2), 2, [2 * H, H / 2, H / 2])
+assert lo.certifies_lower(parity)
+assert hi.certifies_upper(parity)
+checked = search_bounds(parity, xy, budget=0,
+                        lower_witnesses=[lo], upper_witnesses=[hi])
+assert checked.is_exact and checked.verify(parity, xy)
+```
+
+### 入力範囲と探索量
+
+- 係数には実部・虚部が有理数の値を使います。有限の浮動小数点入力は格納された二進値を厳密な有理数に変換します。丸める前の値や観測誤差に関する保証はありません。固定座標を 1 軸につき 1 点、重複なく与えます。ゼロテンソルの値は $-\infty$ です。
+- `budget=128` は各基底で上下それぞれの初期候補に加えて試す回数の上限です。`budget=0` では初期候補と明示的に渡された写像を検査します。`lower_checked` と `upper_checked` は検査した写像組の数です。
+- 密配列の要素数は既定で `max_entries=100_000` までです。追加の基底探索は 3 軸以上、4,096 要素以下、各軸 32 以下で行います。`basis_changes=False` で無効にできます。厳密演算の時間とメモリは成分のビット長や行列サイズにも依存します。
+- 得られる区間の対象は $\mathcal P_2$ です。最小の CP 項数や GPU の実行時間、通信バイト数を直接与えるものではありません。
 
 ## v0.2.0 で追加した厳密計算
 
@@ -203,7 +280,7 @@ print(xy.grad)
 - `cost()`、`cut_rank(left)` は添字の記述から計算します。`dense()` は要素数が既定で 100 万を超えると停止します。各軸では後に指定した添字ほど速く変わります。
 - `flatten(tensor, left)` は左側の軸を行、残りを列にまとめます。`exact_rank(matrix)` は小規模な整数行列に対して有理数体上のランクを返します。一般の CP ランクは扱いません。
 - `restrict(tensor, maps)` は各軸に 1 枚ずつ、形状 `(出力次元, 入力次元)` の行列を作用させます。NumPy と PyTorch の両方で利用できます。
-- 厳密な記号式を返す API と、浮動小数点で値を返す API を区別してください。一般のテンソルに対する $\mathcal P_2$ の厳密計算、漸近定理の証明、数体上の比較定理は対象外です。
+- 厳密な記号式を返す API と、浮動小数点で値を返す API を区別してください。一般テンソルの上下界が一致した場合は厳密値を返します。漸近定理の証明、数体上の比較定理は対象外です。
 
 ## 参照箇所
 
