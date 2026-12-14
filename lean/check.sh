@@ -89,7 +89,10 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          CompareDescent ComparePolyRate CompareField CompareFamily CompareFamilyClass
          CompareLabel CompareLabelClass CompareSupply CompareTranslate CompareLift
          CompareMatrixPower CompareMatrix CompareMatrixLift CompareScalar
-         CompareTheorem CompareExamples)
+         CompareTheorem CompareExamples
+         LiftRadix LiftPlanes LiftRadixSum LiftRadixStep LiftRadixRec
+         LiftRadixBuild LiftRadixRate LiftRadixTheorem LiftRadixHigh
+         LiftRadixMixed LiftRadixComplete LiftRadixCount LiftRadixDyadic)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

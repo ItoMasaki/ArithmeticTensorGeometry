@@ -42,6 +42,16 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.6.8　再帰的桁展開と丸め誤差（座標ごとの定理）
+
+[Lean の主定理 `ATG.Radix.mixed_dyadic`](lean/LiftRadixDyadic.lean) は、偶数基数 D、固定深さ g で、整数の高位誤差を含む積を、格子項と未処理の位置が少ない項の和で近似します。各群の厳密な縮約表示と、増幅率・打ち切り誤差の上限を仮定します。十分大きな b に対して、桁数を b に比例させると最終絶対誤差は D の −Cb 乗以下です。
+
+- [符号付き桁と局所写像](lean/LiftPlanes.lean) では同じ入力成分に同じ丸めを使います。
+- [再帰](lean/LiftRadixRec.lean) は格子への吸収、微小項の破棄、保持を区別します。[誤差評価](lean/LiftRadixRate.lean) は丸めを導入した節で一度だけ計上します。
+- [高位の桁列](lean/LiftRadixCount.lean) は既存の ExponentPlan に単射で対応づけます。[有理数テスト](tests/test_radix.py) は負の商と再帰分岐を独立に検査します。
+
+**未完の範囲**　結論の保持項リストは出力座標ごとに存在します。テンソル全体で共通の履歴と局所写像を構成し、論文のコピー数・高さ・一様な打ち切り条件を満たす [DigitConstruction](lean/LiftDigits.lean) の証明は残っています。[証明の範囲と数式](lean/README.md#recursive-radix-expansion-v068) を参照してください。
+
 ## v0.6.7　スペクトル比較定理と体の拡大
 
 [原論文の命題「Spectral comparison and scalar extension」](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L593-L635) の3項目を、[Lean の一つの定理](lean/CompareTheorem.lean) にまとめました。対象は任意の体上の有限次元テンソルで、端点は有限個かつ2点以上です。

@@ -939,3 +939,56 @@ auxiliary evaluations used for weak rank inequalities. Only the unscaled
 rank is used as a normalized matrix spectral point.
 [Independent exact tests](../tests/test_spectral_comparison.py) cover
 projection, copy counts and the risk of checking only one cut.
+
+## Recursive radix expansion (v0.6.8)
+
+[ATG.Radix.mixed_dyadic](LiftRadixDyadic.lean) proves the finite coordinate
+estimate. For an even radix D ≥ 2, write Z = A + N with Z integral,
+D^h A integral and |N| ≤ ν ≤ 1. Let P be an arbitrary integer array and
+q positive. For fixed g, L, C and charge a, use b ≤ g r, M ≤ H₀ b
+and 4(H₀+1) ≤ D^a. The theorem constructs an integer z and a list of
+leaves (d,u,s) with signed exponent, integral coefficient and |s| ≤ cut.
+For sufficiently large b the absolute difference between
+
+    product_i (Z_i + D^q P_i)
+
+and
+
+    2^M z + sum_leaves D^d u product_{i in s} N_i
+
+is at most D^(-C b). The statement includes the two quantitative
+inequalities on amplification and discards. The party type is fixed.
+The input arrays, weights, index types and contraction dimensions may
+vary with b. Each signed group product must have an exact real contraction
+with entries bounded by D^H and total absolute integer weight at most W.
+
+1. [LiftRadix](LiftRadix.lean) rounds toward zero and allows endpoint
+   digits ±D. [LiftPlanes](LiftPlanes.lean) uses one array of digits
+   across all contractions of the same entries. With n parties and m
+   digits, exponents are between −nm and nH. The error is at most
+   W n D^(Hn) D^(-m). [LiftRadixBuild](LiftRadixBuild.lean) constructs
+   the group data.
+2. [LiftRadixSum](LiftRadixSum.lean) proves lattice absorption and
+   addition of certificates. [LiftRadixStep](LiftRadixStep.lean) bounds
+   discarded terms and the roundoff at its introduction.
+   [LiftRadixRec](LiftRadixRec.lean) inducts on remaining generations.
+   For high exponents it expands N as Z−A. Words with fewer than r
+   selected positions enter the lattice. All other words remove at least
+   r pending positions before recursion, including when the next Z
+   expansion selects no further A positions.
+3. [LiftRadixRate](LiftRadixRate.lean) uses m = (L+C+a+3(g+1))b.
+   At fixed g the polynomial plane count fits in D^b eventually.
+   [LiftRadixTheorem](LiftRadixTheorem.lean) applies this to contractions.
+4. [LiftRadixHigh](LiftRadixHigh.lean) keeps the signed terminal quotient
+   in the lattice. [LiftRadixMixed](LiftRadixMixed.lean) sums only the
+   surviving errors. [LiftRadixComplete](LiftRadixComplete.lean) handles
+   both errors at one coordinate. [LiftRadixCount](LiftRadixCount.lean)
+   injects surviving high-digit lists into ExponentPlan.
+
+The leaf list records the scalar result. It has no bound on its length
+and carries no simultaneous local-map witness. The conservative tree
+bound spends 3(g+1)b radix digits in the discard estimate. It does not
+give a cutoff uniform in unbounded g. The remaining [DigitConstruction](LiftDigits.lean)
+requires a shared history-indexed family, the sharper count across
+generations, and the copy and height bounds of [Expansion](LiftAssembly.lean).
+The unrestricted mixed tensor lift remains open in this implementation.
