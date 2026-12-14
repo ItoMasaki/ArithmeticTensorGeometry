@@ -42,6 +42,31 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.6.6　部分列からモジュラー比較へ
+
+[原論文の移行補題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1454-L1567) は、近似できる冪がどれほど疎にしか現れなくても、十分大きい**すべての冪**でモジュラー比較ができることを主張します。Lean の `DiagonalLift` は、目標が共有ラベルの積、供給が二進対角テンソルの直和である場合にこの主張を述べたものです。
+
+| 対象 | Lean で証明した内容 |
+| --- | --- |
+| [全端点が 1 種類のラベルを共有](lean/LiftSharedProof.lean) | 2 点以上の任意の有限集合で、1 点と残りを分ける行列ランクを使って `DiagonalLift` を証明。実数と複素数、通常誤差と算術誤差の両方に対応。選択ビット数が上極限に等しい場合も含む |
+| [一般の整数テンソル](lean/LiftIntegral.lean) | 通常誤差と分母指数が線形以下の算術誤差で、原論文の先行命題から必要な性質 `FixedComparison` を仮定して移行を証明。供給に値 1 の成分があればよく、[目標には不要](lean/LiftRemainder.lean) |
+| [複数の共有ラベル](lean/LiftBounds.lean) | 通常誤差の [`ordinary_lift`](lean/LiftOrdinary.lean) と、$h_m=O(n_m)$ の算術誤差の移行を証明。スペクトル比較 `SpectralComparison` と平坦空間の評価 `Flat` のもとで $c_m\ge w_m-o(n_m)$ を導出。可除誤差の大きさに上限は不要 |
+| [両方の誤差が残る場合](lean/LiftSeparated.lean) | 近似項と可除誤差の絶対値が $2^{G_m}$ 以下で、微小誤差が $2^{-\omega(n_m+G_m+2)}$ の場合に、スペクトル比較と任意の固定率での可除性から移行を証明。分母上限は不要 |
+| [一般の算術誤差](lean/LiftDigits.lean) | **部分証明**。分岐ごとの写像と誤差分解を構成する命題 `DigitConstruction` を切り出した。これとスペクトル比較から、上極限が選択ビット数に等しい場合や選択ビット数が 0 の場合も含めて移行を導出 |
+
+**具体的な下界**　1 種類のラベルを全点が共有するとき、ラベル数 $d$ は任意の正整数で構いません。精度 $q$ が $4d\le 2^q$ を満たせば、分母指数 $h$ の算術誤差に対して、どの 1 点で切って得た行列 $A$ も $d\le 4(2+h)\operatorname{rank}(A)$ を満たします。[有限版と漸近版](lean/LiftSharedBound.lean) とも、`Flat` やスペクトル比較命題を仮定していません。
+
+**なぜ比較の前提が必要か**　前版の `Spectrum` には、[原論文のスペクトル比較命題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L575-L582) の全条件が入っていません。たとえば、値がちょうど 1 の成分だけに印を付け、その 0–1 行列のランクを返す評価も許します。単位行列の全成分から $2^{-n^2}$ を引くと、この評価は 0 になります。評価点が 1 個あっても前版の条件だけから移行補題が導けないことを [Lean で証明](lean/LiftNonempty.lean) しました。この反例は抽象的な定義に対するものです。原論文のスペクトル点にはより強い条件があります。
+
+**残る工程**　論文のスペクトル点の定義から先行命題を証明することと、可除誤差が微小誤差を大幅に増幅し得る場合の再帰的な桁展開が残ります。[処理履歴の符号化](lean/LiftHistory.lean)、[指数列の個数評価](lean/LiftExponent.lean)、[分岐の合算とモジュラー比較への変換](lean/LiftAssembly.lean) は証明済みです。任意の近似テンソルから各分岐の写像を作り、各段階で生じる丸め誤差を抑える証明が必要です。
+
+```bash
+bash lean/check.sh
+python -m unittest discover -s tests -p 'test_diagonal_lift.py' -v
+```
+
+[厳密計算のテスト](tests/test_diagonal_lift.py) では全項列挙と二段階の打ち切りを照合し、単純な打ち切りが精度を満たさない例も検査します。証明の前提とファイルの対応は [Lean の解説](lean/README.md#diagonal-lifting-v066) にまとめました。
+
 ## v0.6.5　モジュラー比較と高精度対角下界
 
 [原論文の定義](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L855-L913) に沿って、各点の基底と二進有理数の成分を持つテンソルを Lean で比較します。任意の $\epsilon>0$ と正整数 $c$ に対し、十分大きいすべての $n$ で、$Y^{\otimes n}$ の直和コピーを高々 $2^{\epsilon n}$ 個使い、局所線形写像で $P_n$ を作ります。次の条件を満たせば $X\preceq_{\rm M}Y$ です。
@@ -67,7 +92,7 @@ $$
 \max\{0,\,w_m-c_m-\Delta(S)\log_2(2+h_m)\}=o(m).
 $$
 
-**残る証明**　[部分列からの移行補題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1454-L1555) では、任意に疎な部分列上の近似とスペクトルの厳密不等式から、固定長の倍数で使える実係数の局所写像を構成する必要があります。[この工程と移行補題の同値性](lean/PrecisionLift.lean) を示し、[通常誤差の展開](lean/PrecisionTruncate.lean)、[整数桁の誤差評価](lean/PrecisionDigit.lean)、[再帰の深さ](lean/PrecisionBranch.lean) を個別に証明しました。全分岐の写像をコピー数の予算内で組み立てる工程と、論文のスペクトル・平坦空間から評価条件を導く工程が残ります。一般の直和との両立、点のグループ化、任意の切断のランク単調性など、論文の半環前順序に関する補題全体も未完です。
+**v0.6.5 時点で残っていた証明**　[部分列からの移行補題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1454-L1555) では、任意に疎な部分列上の近似とスペクトルの厳密不等式から、固定長の倍数で使える実係数の局所写像を構成する必要があります。[この工程と移行補題の同値性](lean/PrecisionLift.lean) を示し、[通常誤差の展開](lean/PrecisionTruncate.lean)、[整数桁の誤差評価](lean/PrecisionDigit.lean)、[再帰の深さ](lean/PrecisionBranch.lean) を個別に証明しました。全分岐の写像をコピー数の予算内で組み立てる工程と、論文のスペクトル・平坦空間から評価条件を導く工程が残ります。一般の直和との両立、点のグループ化、任意の切断のランク単調性など、論文の半環前順序に関する補題全体も未完です。
 
 ```bash
 bash lean/check.sh
@@ -92,7 +117,7 @@ python -m unittest discover -s tests -p 'test_mod_order.py' -v
 
 **単純に仮定を取り除けない理由**　[反例の形式証明](lean/FlatObstructions.lean) では、前の抽象モデルで上限が 1 なのに上界 0 の検査が通る例を構成しました。大域的評価だけが集約条件を破れることが原因です。具体的な半環表示から集約条件が従う場合、新旧の上限は一致します。また、距離 1 で $2^N$ 個の記号を共有する境界符号に費用 $M=0$ を自由に代入すると、フラックスとの差は $N$ になります。これは費用と近似テンソルを結ぶ条件が必要であることを示す例です。
 
-**残る範囲**　任意の多端点配置での原論文全体の形式証明は完了していません。[一般のモジュラー不等式](lean/FlatClosure.lean) では、従来の格子構成と費用評価が与えられれば、許容評価の存在自体も結論として導きます。一般の近似テンソルからこの格子構成を作る工程、一般の高精度対角定理のうち v0.6.5 で明示した移行補題、選択用テンソルの値と幾何学的な幅の同定は引き続き必要です。
+**残る範囲**　任意の多端点配置での原論文全体の形式証明は完了していません。[一般のモジュラー不等式](lean/FlatClosure.lean) では、従来の格子構成と費用評価が与えられれば、許容評価の存在自体も結論として導きます。一般の近似テンソルからこの格子構成を作る工程、一般の高精度対角定理のうち v0.6.6 で切り出した再帰的な桁展開とスペクトル比較、選択用テンソルの値と幾何学的な幅の同定は引き続き必要です。
 
 ```bash
 bash lean/check.sh

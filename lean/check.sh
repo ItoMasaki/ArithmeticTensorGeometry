@@ -13,7 +13,10 @@ for path in "$@"; do
 done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
-if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Pow/Real.olean ||
+if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/Complex/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecificLimits/Normed.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Pow/Real.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Sequences.olean ||
       ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/DominatedConvergence.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/MetricSpace/Completion.olean ||
@@ -24,7 +27,9 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Pow/Real.olean
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
-  lake exe cache get Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
+  lake exe cache get Mathlib/Analysis/RCLike/Basic.lean Mathlib/Analysis/SpecificLimits/Normed.lean \
+    Mathlib/Analysis/Complex/Basic.lean \
+    Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
     Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
     Mathlib/Data/Matrix/Block.lean Mathlib/Data/Matrix/Kronecker.lean \
     Mathlib/Topology/MetricSpace/Completion.lean Mathlib/Topology/MetricSpace/Pseudo/Pi.lean \
@@ -56,7 +61,13 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          ModRounding ModZero ModProduct ModPin ModTail
          PrecisionSlice PrecisionAsymptotic PrecisionLimit PrecisionBlock PrecisionGap PrecisionLoss
          PrecisionLabels PrecisionSupply PrecisionNoise PrecisionModel PrecisionBound
-         PrecisionBranch PrecisionDigit PrecisionTruncate ModReal ModSynthesis PrecisionLift)
+         PrecisionBranch PrecisionDigit PrecisionTruncate ModReal ModSynthesis PrecisionLift
+         LiftCore LiftFlatten LiftJoin LiftSum LiftBatch LiftReal LiftCount LiftRetain
+         LiftError LiftHigh LiftRepeat LiftGrid LiftSelector LiftOrdinary
+         LiftMixed LiftMixedError LiftMixedCount LiftSeparated LiftPack
+         LiftMatrixNoise LiftRates LiftShared LiftSharedSpectrum LiftSharedProof LiftSharedBound
+         LiftRemainder LiftIntegral
+         LiftObstruction LiftNonempty LiftBounds LiftHistory LiftExponent LiftAssembly LiftDigits)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
@@ -65,3 +76,28 @@ for path in "${inputs[@]}"; do
   lean -DwarningAsError=true "$path" | tee -a "$out/log"
 done
 if grep -Eq 'sorryAx|Lean.ofReduceBool' "$out/log"; then exit 1; fi
+
+# Audit every theorem, including private declarations and generated lemmas.
+# Imported mathlib theorems are traversed only when referenced by a proof.
+{
+  printf 'import Lean\n'
+  printf 'import %s\n' "${modules[@]}"
+  printf '\nopen Lean\nrun_cmd do\n  let mods : Array Name := #['
+  printf '`%s, ' "${modules[@]}"
+  printf ']\n'
+  cat <<'LEAN'
+  let env ← getEnv
+  let mut roots := #[]
+  for mod in mods do
+    let some idx := env.header.moduleNames.findIdx? (· == mod) | throwError "missing module {mod}"
+    for decl in env.header.moduleData[idx]!.constants do
+      if let .thmInfo _ := decl then
+        roots := roots.push decl.name
+  let (_, state) := ((roots.forM Lean.CollectAxioms.collect).run env).run {}
+  for ax in state.axioms do
+    unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
+      throwError "unexpected axiom {ax}"
+  logInfo m!"Audited {roots.size} theorem declarations in {mods.size} modules. Axioms {state.axioms}"
+LEAN
+} > "$out/Audit.lean"
+lean -DwarningAsError=true "$out/Audit.lean"

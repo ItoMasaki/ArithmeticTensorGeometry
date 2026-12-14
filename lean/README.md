@@ -643,7 +643,7 @@ data explicitly.
   exponential decay rate. `divisible` uses an even radix, the ceiling of
   the real accuracy exponent on the high term, and an integer clearing
   exponent for the low term. No size bound is imposed on the high term.
-- `DiagonalLift` is the outstanding subsequence lemma specialized to
+- `DiagonalLift` states the subsequence lemma specialized to
   these binary tensors. Its input has strict ordinary spectral comparison
   along a growing subsequence, all fixed error rates and, in the lattice
   case, the eventual inequality $\log_2(2+h_m)<b_m k$. The full lemma
@@ -672,7 +672,7 @@ denominator charge.
 isolates the remaining construction of real local maps on repeated
 blocks from the spectral hypotheses on possibly sparse powers. The
 conversion to dyadic maps and the passage from multiples to every large
-power are proved. The construction from the sparse powers remains open
+power are proved. In v0.6.5 the construction from sparse powers remained open
 in this formalization.
 
 [PrecisionTruncate](PrecisionTruncate.lean) bounds the ordinary discarded
@@ -683,7 +683,7 @@ bounds small branches with signed radix exponents and absorbs the
 low-denominator words of a large branch into a single radix multiple.
 `large_digit` instantiates this split at the computed cutoff. Producing
 all branches, proving their combined count and accumulated error budgets,
-and assembling them into the required maps are separate remaining steps.
+and assembling them into the required maps were separate steps at v0.6.5.
 
 ### A direct result without the lifting hypothesis
 
@@ -704,3 +704,117 @@ at arbitrary sites would require an additional argument.
 negative controls, rational rounding, copy counts, separation at zero, and
 the rank-one example in lines 1390–1398. Run them independently with
 `python -m unittest discover -s tests -p 'test_mod_order.py' -v`.
+
+## Diagonal lifting (v0.6.6)
+
+The [subsequence lemma](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1454-L1567)
+takes approximations along an unbounded sequence and obtains modular
+comparisons at every sufficiently large power. The Lean proposition
+`ATG.Precision.DiagonalLift` uses the binary products and augmented supplies
+needed by the diagonal lower bound. Here the block lengths tend to infinity
+and can have arbitrary gaps. The following results have different premises.
+
+### A full shared label, any finite number of sites
+
+[Shared](LiftShared.lean) and [SharedSpectrum](LiftSharedSpectrum.lean)
+use the matrix rank of one site against the remaining sites. There must
+be at least two sites. Restricting to columns where the other sites
+agree on the entire word gives an identity minor in each target power.
+[MatrixNoise](LiftMatrixNoise.lean) controls its rank under either noise
+model over the reals or complexes. [SharedProof](LiftSharedProof.lean)
+uses this to force the integer dimension inequality $t \le x+k$ and
+constructs a coordinate restriction of the augmented supply.
+
+- `Shared.diagonal_over` proves `DiagonalLift` for that concrete spectrum.
+  `Shared.diagonal_of_cut` applies to any family containing that rank test.
+- `Shared.diagonal_boundary` allows $\limsup_m \log_2(2+h_m)/n_m \le k$,
+  including $k=0$. The grid argument works for every integer radix at least two.
+- [SharedBound](LiftSharedBound.lean) proves the finite estimate
+  $d \le 4(2+h)\operatorname{rank}(A)$ at precision $4d\le 2^q$ for any
+  positive alphabet size $d$. The ordinary estimate sets $h=0$.
+  `Shared.rank_limit` yields a sublinear positive deficit for log rank at
+  unit width, with a charge of zero for ordinary errors and $\log_2(2+h)$
+  on a grid. Neither a flat evaluation nor spectral completeness is a premise.
+
+### Why the abstract spectrum needs a stronger hypothesis
+
+[Obstruction](LiftObstruction.lean) proves that the shared bit cannot be
+obtained from a singleton under the modular preorder. An empty point family
+would nevertheless pass every strict comparison. [Nonempty](LiftNonempty.lean)
+proves `Pair.marked_fails` with a singleton point family. Its score is
+the rank of the indicator matrix of entries equal to one. This respects
+selection and the required values on binary data, but perturbing every
+entry of the identity of order $2^n$ by $-2^{-n^2}$ makes the score zero.
+This refutes lifting for an arbitrary implementation of the v0.6.5
+interface. The paper imposes stronger laws on ordinary spectral points.
+
+### Ordinary errors and linear denominator exponents
+
+[Integral](LiftIntegral.lean) treats any integral target $T$ and integral
+supply $X$ with a unit coordinate in $X$. `integral_lift` and
+`integral_grid_lift` use `FixedComparison`, the instance of the
+[earlier spectral proposition](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L575-L582)
+needed for the given shapes. At a fixed length $n$, strict comparison
+of a nonzero approximant $Z$ with $X^n$ at all points has to give exact
+local restrictions of $Z^a$ from a bounded number of copies of $(X^n)^a$
+for every positive $a$. The bound is independent of $a$. This premise
+has no height, precision or modular conclusion. Its derivation for the
+full ordinary spectrum remains open here.
+
+1. [Repeat](LiftRepeat.lean) and [Batch](LiftBatch.lean) derive exponential
+   bounds on coefficients by repeating a fixed finite batch. A zero
+   approximant is handled with an empty set of copies.
+2. [Retain](LiftRetain.lean) constructs the retained terms using pinning
+   at the unit supply entry. [Error](LiftError.lean), [High](LiftHigh.lean)
+   and [Count](LiftCount.lean) control the discarded terms and copies.
+   [Real](LiftReal.lean) takes real parts, charging at most two choices
+   per site. [Remainder](LiftRemainder.lean) extends a stride multiple
+   to the desired length by supplying its bounded remainder exactly.
+   The target need not have a unit entry.
+3. For even radix and $h_m=O(n_m)$, [Grid](LiftGrid.lean) forces the low
+   residual to vanish at a sufficiently high requested precision.
+   There is no magnitude limit on the divisible error.
+
+For binary labels, [Ordinary](LiftOrdinary.lean) uses the corresponding
+`SpectralComparison` to prove `ordinary_lift` and `linear_grid_lift`.
+[Bounds](LiftBounds.lean) gives `ordinary_bound`, `linear_grid_bound`
+and `linear_grid_rated` under this comparison and the `Flat` laws.
+They prove $\max(0,w_m-c_m)=o(n_m)$ without assuming `DiagonalLift`.
+The general high-precision theorem with a lift premise remains available.
+
+### Two simultaneous errors
+
+[Separated](LiftSeparated.lean) proves a lift when the approximant and
+high term are bounded by $2^{G_m}$, the high term is divisible by
+$2^{q n_m}$ for every fixed $q$ eventually, and the low term is
+$2^{-\omega(n_m+G_m+2)}$. It first discards high multiples while the
+remaining factors are integral, then truncates the low terms. The
+clearing exponent is unrestricted. Ordinary superexponential accuracy
+alone need not pay for multiplication by very large high coefficients.
+
+[Digits](LiftDigits.lean) states the outstanding `DigitConstruction`
+obligation for unrestricted mixed errors. Starting with one accurate
+block and its exact restrictions, it asks for a family of branch maps,
+an entrywise decomposition, and an error budget for each branch.
+Generating those maps by recursive digit expansion and controlling
+roundoff at each generation remain open.
+
+- [Exponent](LiftExponent.lean) counts initial exponent lists with
+  sum at most $Mnb$. [History](LiftHistory.lean) encodes the first
+  processing generation and route for each position and accounts for
+  a stopping marker. [Pack](LiftPack.lean) uses the selector tensor.
+- [Assembly](LiftAssembly.lean) combines the maps, sums errors, and
+  converts the result to dyadic comparison. `selector_slack` pays for
+  sublinear selector overflow with extra copies. `grid_boundary_of_digits`
+  proves the non-strict threshold from the two named hypotheses,
+  `SpectralComparison` and `DigitConstruction`. `grid_lift_of_digits`
+  specializes it to the strict selector margin used in `DiagonalLift`.
+
+Run `bash lean/check.sh` to compile every module with warnings treated
+as errors. The final audit traverses the dependencies of all theorem
+declarations in these modules, including generated lemmas. It permits
+only `propext`, `Classical.choice` and `Quot.sound`. Explicit premises
+are visible in theorem signatures and are distinct from axioms.
+[Exact finite tests](../tests/test_diagonal_lift.py) cover both truncations,
+a failed accuracy budget, copy and selector counts, nonbinary alphabets,
+and the marked-rank obstruction.

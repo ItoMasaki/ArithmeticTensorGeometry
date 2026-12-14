@@ -22,7 +22,7 @@ theorem charge_nonneg (lattice : Bool) (h : ℕ) : 0 ≤ charge lattice h := by
   · exact le_rfl
   · exact bits_nonneg _ (by omega)
 
-/-- The unproved lifting step, restricted to the actual fixed binary
+/-- The subsequence lifting step, restricted to the actual fixed binary
 targets and supplies needed below. No costs, geometric data or flat
 evaluations occur in this proposition. A strict selector margin suffices. -/
 def LiftTo (reach : Based ι → Based ι → Prop) (O : Spectrum S K) (lattice : Bool) (D : ℕ) : Prop :=
@@ -64,9 +64,25 @@ private theorem cut {t x : I → ℕ} {s : ℝ} (hw : ∀ i, 0 < width i)
     exact hp _
   · exact ⟨0, fun hfit => (fit hfit).elim⟩
 
-/-- A positive linear deficit is impossible. We pass to a common
-subsequence for all supports, rates, and the denominator charge. -/
-theorem high_precision (M : Flat S width delta) (lift : DiagonalLift O lattice D)
+/-- A lift restricted to growing subsequences of one denominator schedule.
+The selector flag is independent of the error model, so a lift that uses
+no selectors can prove a bound with no charge even on an integer grid. -/
+def LiftOn (O : Spectrum S K) (lattice selector : Bool) (D : ℕ) (h : ℕ → ℕ) : Prop :=
+  ∀ (u : ℕ → ℕ), Tendsto u atTop atTop →
+  ∀ (t x : I → ℕ) (k : ℕ) (b : ℕ → ℕ)
+    (Z : ∀ m, Data K (Axis (target S t).axis (b m))),
+    Tendsto b atTop atTop →
+    (selector = false → k = 0) →
+    (selector = true → ∀ᶠ m in atTop, bits (2+h (u m)) < (b m : ℝ) * k) →
+    (∀ᶠ m in atTop, ∀ f, O.eval f _ (Z m) <
+      O.eval f _ (castData K (supply S x 0)) ^ b m) →
+    (∀ q : ℕ, ∀ᶠ m in atTop, ∀ v, Noise lattice D (h (u m)) (q * b m)
+      (power (target S t).entries (b m) v) (Z m v)) →
+    target S t ≤ supply S x k
+
+/-- Only lifts along the extracted subsequences enter the contradiction. -/
+theorem high_precision_on {selector : Bool} (M : Flat S width delta)
+    (lift : LiftOn O lattice selector D h)
     (hw : ∀ i, 0 < width i) (hdelta : 0 < delta) (base : 2 ≤ D)
     (grow : Tendsto n atTop atTop) (hd : ∀ m i, 0 < d m i)
     (growth : (fun m => ∑ i, bits (d m i)) =O[atTop] (fun m => (n m : ℝ)))
@@ -74,21 +90,21 @@ theorem high_precision (M : Flat S width delta) (lift : DiagonalLift O lattice D
     (err : ∀ q : ℕ, ∀ᶠ m in atTop, ∀ u, Noise lattice D (h m) (q * n m)
       ((labels S (d m)).entries u) (Y m u)) :
     (fun m => max 0 ((∑ i, bits (d m i) * width i) -
-      (c m + charge lattice (h m) * delta))) =o[atTop] (fun m => (n m : ℝ)) := by
+      (c m + charge selector (h m) * delta))) =o[atTop] (fun m => (n m : ℝ)) := by
   apply loss_of_no_gap (w := fun m => ∑ i, bits (d m i) * width i)
-    (l := fun m => charge lattice (h m)) (c := c) (delta := delta) grow
+    (l := fun m => charge selector (h m)) (c := c) (delta := delta) grow
   intro ε he τ hτ bad
   obtain ⟨σ,b,t,x,k,s,hσ,hb,ble,fit,budget,hx,sel,ord,gap⟩ :=
     fixed_blocks (sizes := fun m i => bits (d (τ m) i)) (c := fun m => c (τ m))
-      (l := fun m => charge lattice (h (τ m))) (M.scale * bits (Fintype.card I))
-      lattice hw hdelta (grow.comp hτ) (fun m i => bits_nonneg _ (hd _ _))
+      (l := fun m => charge selector (h (τ m))) (M.scale * bits (Fintype.card I))
+      selector hw hdelta (grow.comp hτ) (fun m i => bits_nonneg _ (hd _ _))
       (fun m => hc _) (fun _ => charge_nonneg _ _) (growth.comp_tendsto hτ)
       he (Eventually.of_forall bad)
   let u (m : ℕ) := τ (σ m)
   have hu : Tendsto u atTop atTop := hτ.comp hσ
   choose Z hZ using fun m => cut (t := t) hw hx (u m) (b m) (hd _) (bound _)
   have rel : target S t ≤ supply S x k := by
-    refine lift t x k b (fun m => h (u m)) Z hb ord ?_ ?_ ?_
+    refine lift u hu t x k b Z hb ord ?_ ?_ ?_
     · intro eq
       simpa only [charge, eq, if_true, u] using sel eq
     · filter_upwards [fit,budget] with m hm hcost
@@ -100,6 +116,19 @@ theorem high_precision (M : Flat S width delta) (lift : DiagonalLift O lattice D
   obtain ⟨i,hi⟩ := M.compare rel
   exact (not_le.mpr (gap i)) hi
 
+/-- A positive linear deficit is impossible. We pass to a common
+subsequence for all supports, rates, and the denominator charge. -/
+theorem high_precision (M : Flat S width delta) (lift : DiagonalLift O lattice D)
+    (hw : ∀ i, 0 < width i) (hdelta : 0 < delta) (base : 2 ≤ D)
+    (grow : Tendsto n atTop atTop) (hd : ∀ m i, 0 < d m i)
+    (growth : (fun m => ∑ i, bits (d m i)) =O[atTop] (fun m => (n m : ℝ)))
+    (hc : ∀ m, 0 ≤ c m) (bound : ∀ m, SpectralBound O width (Y m) (c m))
+    (err : ∀ q : ℕ, ∀ᶠ m in atTop, ∀ u, Noise lattice D (h m) (q * n m)
+      ((labels S (d m)).entries u) (Y m u)) :
+    (fun m => max 0 ((∑ i, bits (d m i) * width i) -
+      (c m + charge lattice (h m) * delta))) =o[atTop] (fun m => (n m : ℝ)) := by
+  exact high_precision_on (selector := lattice) (h := h) M
+    (fun u _ t x k b => lift t x k b (fun m => h (u m))) hw hdelta base grow hd growth hc bound err
 
 /-- Ordinary absolute error, with no charge for a selector. -/
 theorem ordinary (M : Flat S width delta) (lift : DiagonalLift O false 2)
@@ -132,6 +161,7 @@ theorem divisible (M : Flat S width delta) (lift : 2 ∣ D → DiagonalLift O tr
     (RatedNoise.eventually_noise (Y := fun m => (labels S (d m)).entries) base fast err)
 
 #print axioms charge_nonneg
+#print axioms high_precision_on
 #print axioms high_precision
 #print axioms ordinary
 #print axioms divisible
