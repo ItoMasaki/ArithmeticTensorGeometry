@@ -1018,7 +1018,7 @@ an integer z(x) satisfying
 Here powers of tensors mean tensor powers. The matrices are chosen before
 x. Only the integer witness and numerical evaluations may vary with x.
 
-1. [Schedule](LiftShared.lean), [local errors](LiftSharedStep.lean) and
+1. [Schedule](LiftSharedSchedule.lean), [local errors](LiftSharedStep.lean) and
    [recursive correctness](LiftSharedRec.lean) separate the branch tests
    from coefficient values. [High digits](LiftSharedHigh.lean) are chosen
    at individual block keys. [Replay](LiftSharedTrace.lean) preserves

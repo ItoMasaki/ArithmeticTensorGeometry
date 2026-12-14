@@ -93,7 +93,7 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          LiftRadix LiftPlanes LiftRadixSum LiftRadixStep LiftRadixRec
          LiftRadixBuild LiftRadixRate LiftRadixTheorem LiftRadixHigh
          LiftRadixMixed LiftRadixComplete LiftRadixCount LiftRadixDyadic
-         LiftShared LiftSharedStep LiftSharedRec LiftSharedMaps
+         LiftSharedSchedule LiftSharedStep LiftSharedRec LiftSharedMaps
          LiftSharedWalk LiftSharedHigh LiftSharedWhole LiftSharedPlane
          LiftSharedError LiftSharedGroups LiftSharedTheorem LiftSharedPowers
          LiftSharedCopies LiftSharedTrace LiftSharedRouteMaps LiftSharedFresh

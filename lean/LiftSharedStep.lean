@@ -1,4 +1,4 @@
-import LiftShared
+import LiftSharedSchedule
 
 noncomputable section
 namespace ATG.Shared
