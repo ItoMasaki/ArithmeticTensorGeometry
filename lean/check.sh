@@ -14,6 +14,11 @@ done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
 if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Basis/VectorSpace.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Order/Zorn.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Topology/Compactness/Compact.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Topology/Instances/Real/Lemmas.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Topology/Order/Compact.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Data/Nat/Log.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/Complex/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecificLimits/Normed.olean ||
@@ -29,6 +34,11 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Analysis/RCLike/Basic.lean Mathlib/Analysis/SpecificLimits/Normed.lean \
+    Mathlib/LinearAlgebra/Basis/VectorSpace.lean \
+    Mathlib/Order/Zorn.lean \
+    Mathlib/Topology/Compactness/Compact.lean \
+    Mathlib/Topology/Instances/Real/Lemmas.lean \
+    Mathlib/Topology/Order/Compact.lean \
     Mathlib/Analysis/Complex/Basic.lean Mathlib/Data/Nat/Log.lean \
     Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
     Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
@@ -70,7 +80,16 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          LiftRemainder LiftIntegral
          LiftObstruction LiftBounds LiftHistory LiftExponent LiftAssembly LiftDigits
          LiftFull LiftFullSpectrum LiftFullRates LiftFullProof LiftFullGrowth LiftFullOrder
-         LiftFullCost LiftNonempty)
+         LiftFullCost LiftNonempty
+         CompareBase CompareCompact CompareCatalyst ComparePolynomial CompareAdjoin
+         CompareZorn CompareValue CompareStrict CompareSeparator CompareExtension
+         CompareRaw CompareRawMaps CompareRawAdd CompareRawMul CompareDistrib
+         CompareRawPower CompareRawBounds CompareRing ComparePower CompareLaws
+         CompareNatural CompareTensor CompareMap CompareCode CompareProjection
+         CompareDescent ComparePolyRate CompareField CompareFamily CompareFamilyClass
+         CompareLabel CompareLabelClass CompareSupply CompareTranslate CompareLift
+         CompareMatrixPower CompareMatrix CompareMatrixLift CompareScalar
+         CompareTheorem CompareExamples)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

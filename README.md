@@ -42,6 +42,38 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.6.7　スペクトル比較定理と体の拡大
+
+[原論文の命題「Spectral comparison and scalar extension」](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L593-L635) の3項目を、[Lean の一つの定理](lean/CompareTheorem.lean) にまとめました。対象は任意の体上の有限次元テンソルで、端点は有限個かつ2点以上です。
+
+| 主張 | 対応する形式証明 |
+| --- | --- |
+| 全スペクトル点の空間は点ごとの収束についてコンパクト | [`compact_on_tensors`](lean/CompareTensor.lean) |
+| 全点で厳密不等式が成り立てば、全ての冪で共通のコピー数が存在 | [`spectral_comparison`](lean/CompareTensor.lean) |
+| 任意の体拡大に対して、基礎体上のテンソル族の同時評価集合が不変 | [`joint_evaluations`](lean/CompareField.lean) |
+
+ここで $X\le Y$ は、各端点の線形写像によって $Y$ から $X$ を厳密に作れることを意味します。相互に制限できるテンソルを同一視し、直和とテンソル積で [可換半環](lean/CompareRing.lean) を構成しました。スペクトル点はこの半環上で制限順序を保ち、0 と 1 を保存する実数値半環準同型です。非負性も証明しています。
+
+$$
+\left(\forall\varphi,\ \varphi(X)<\varphi(Y)\right)
+\Longrightarrow
+\exists C\ge 1,\quad \forall n\ge 1,\quad
+X^{\otimes n}\le \bigoplus_{j=1}^C Y^{\otimes n}.
+$$
+
+鍵は、$X\otimes Z\le Y\otimes Z$ を満たす一つの非零テンソル $Z$ の存在です。各段階で同じ $Z$ を使えるため、$Z$ を供給するためのコピー数は $n$ に依存しません。この存在証明から最小の $C$ や局所写像を計算する一般アルゴリズムは得ていません。
+
+**v0.6.6 との接続**　[全スペクトル点から `FixedComparison` と `SpectralComparison` を導出](lean/CompareLift.lean) しました。[一般の整数テンソルの通常誤差版と線形分母指数版](lean/CompareTheorem.lean) では、この比較命題を外部から与える必要がなくなりました。従来の `Spectrum` に接続する場合は、各スペクトル点で値が 1 を超えるラベルが少なくとも一つ必要です。全端点で共有するラベルが一つあれば、この条件も自動的に成立します。
+
+**残る工程**　一般の混合誤差での [`DigitConstruction`](lean/LiftDigits.lean) と、幾何学的な下界に使う平坦空間の評価条件は別の課題です。今回の命題だけから、有限個の評価テストで全スペクトル点を判定できるとはいえません。
+
+[3端点での証明例](lean/CompareExamples.lean) と [整数演算による独立テスト](tests/test_spectral_comparison.py) を収録しています。[証明の手順と依存関係](lean/README.md#spectral-comparison-and-scalar-extension-v067) も参照してください。
+
+```bash
+bash lean/check.sh
+python -m unittest discover -s tests -p 'test_spectral_comparison.py' -v
+```
+
 ## v0.6.6　部分列からモジュラー比較へ
 
 [原論文の移行補題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1454-L1567) は、近似できる冪がどれほど疎にしか現れなくても、十分大きい**すべての冪**でモジュラー比較ができることを主張します。Lean の `DiagonalLift` は、目標が共有ラベルの積、供給が二進対角テンソルの直和である場合にこの主張を述べたものです。
@@ -68,9 +100,9 @@ $$
 
 **具体的な下界**　1 種類のラベルを全点が共有するとき、ラベル数 $d$ は任意の正整数で構いません。精度 $q$ が $4d\le 2^q$ を満たせば、分母指数 $h$ の算術誤差に対して、どの 1 点で切って得た行列 $A$ も $d\le 4(2+h)\operatorname{rank}(A)$ を満たします。[有限版と漸近版](lean/LiftSharedBound.lean) とも、`Flat` やスペクトル比較命題を仮定していません。
 
-**なぜ比較の前提が必要か**　前版の `Spectrum` には、[原論文のスペクトル比較命題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L575-L582) の全条件が入っていません。たとえば、値がちょうど 1 の成分だけに印を付け、その 0–1 行列のランクを返す評価も許します。単位行列の全成分から $2^{-n^2}$ を引くと、この評価は 0 になります。評価点が 1 個あっても前版の条件だけから移行補題が導けないことを [Lean で証明](lean/LiftNonempty.lean) しました。算術誤差版でも、底 $D\ge2$、分母指数 $h_n=n^2$、摂動 $-D^{-n^2}$ を使って同様の反例を証明しました。この反例は抽象的な定義に対するものです。原論文のスペクトル点にはより強い条件があります。
+**なぜ比較の前提が必要か**　前版の `Spectrum` には、[原論文のスペクトル比較命題](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L619-L635) の全条件が入っていません。たとえば、値がちょうど 1 の成分だけに印を付け、その 0–1 行列のランクを返す評価も許します。単位行列の全成分から $2^{-n^2}$ を引くと、この評価は 0 になります。評価点が 1 個あっても前版の条件だけから移行補題が導けないことを [Lean で証明](lean/LiftNonempty.lean) しました。算術誤差版でも、底 $D\ge2$、分母指数 $h_n=n^2$、摂動 $-D^{-n^2}$ を使って同様の反例を証明しました。この反例は抽象的な定義に対するものです。原論文のスペクトル点にはより強い条件があります。
 
-**残る工程**　論文のスペクトル点の定義から先行命題を証明することと、可除誤差が微小誤差を大幅に増幅し得る場合の再帰的な桁展開が残ります。[処理履歴の符号化](lean/LiftHistory.lean)、[指数列の個数評価](lean/LiftExponent.lean)、[分岐の合算とモジュラー比較への変換](lean/LiftAssembly.lean) は証明済みです。任意の近似テンソルから各分岐の写像を作り、各段階で生じる丸め誤差を抑える証明が必要です。
+**v0.6.7 での更新**　スペクトル比較命題は証明済みです。可除誤差が微小誤差を大幅に増幅し得る場合の再帰的な桁展開が残ります。[処理履歴の符号化](lean/LiftHistory.lean)、[指数列の個数評価](lean/LiftExponent.lean)、[分岐の合算とモジュラー比較への変換](lean/LiftAssembly.lean) は証明済みです。任意の近似テンソルから各分岐の写像を作り、各段階で生じる丸め誤差を抑える証明が必要です。
 
 ```bash
 bash lean/check.sh
@@ -129,7 +161,7 @@ python -m unittest discover -s tests -p 'test_mod_order.py' -v
 
 **単純に仮定を取り除けない理由**　[反例の形式証明](lean/FlatObstructions.lean) では、前の抽象モデルで上限が 1 なのに上界 0 の検査が通る例を構成しました。大域的評価だけが集約条件を破れることが原因です。具体的な半環表示から集約条件が従う場合、新旧の上限は一致します。また、距離 1 で $2^N$ 個の記号を共有する境界符号に費用 $M=0$ を自由に代入すると、フラックスとの差は $N$ になります。これは費用と近似テンソルを結ぶ条件が必要であることを示す例です。
 
-**残る範囲**　任意の多端点配置での原論文全体の形式証明は完了していません。[一般のモジュラー不等式](lean/FlatClosure.lean) では、従来の格子構成と費用評価が与えられれば、許容評価の存在自体も結論として導きます。一般の近似テンソルからこの格子構成を作る工程、一般の高精度対角定理のうち v0.6.6 で切り出した再帰的な桁展開とスペクトル比較、選択用テンソルの値と幾何学的な幅の同定は引き続き必要です。
+**残る範囲**　任意の多端点配置での原論文全体の形式証明は完了していません。[一般のモジュラー不等式](lean/FlatClosure.lean) では、従来の格子構成と費用評価が与えられれば、許容評価の存在自体も結論として導きます。一般の近似テンソルからこの格子構成を作る工程、一般の高精度対角定理のうち v0.6.6 で切り出した再帰的な桁展開、選択用テンソルの値と幾何学的な幅の同定は引き続き必要です。
 
 ```bash
 bash lean/check.sh

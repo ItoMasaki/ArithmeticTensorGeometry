@@ -571,9 +571,8 @@ the price of a general tensor at the original positions.
 
 The general many-terminal geometric argument still requires the
 construction of `System.BoxInput` from raw approximation hypotheses,
-including the boundary comparison at high precision. A general
-representation of all tensor operations over the ground field and the
-selector width identity are also outstanding. No claim here establishes
+including the boundary comparison at high precision. The ordinary tensor semiring is now available in v0.6.7. The
+selector width identity is still outstanding. No claim here establishes
 existence of a modular k-flat for every k.
 
 [Exact regression tests](../tests/test_flux_codes.py) exhaust the
@@ -780,13 +779,13 @@ interface. The paper imposes stronger laws on ordinary spectral points.
 [Integral](LiftIntegral.lean) treats any integral target $T$ and integral
 supply $X$ with a unit coordinate in $X$. `integral_lift` and
 `integral_grid_lift` use `FixedComparison`, the instance of the
-[earlier spectral proposition](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L575-L582)
+[earlier spectral proposition](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L619-L635)
 needed for the given shapes. At a fixed length $n$, strict comparison
 of a nonzero approximant $Z$ with $X^n$ at all points has to give exact
 local restrictions of $Z^a$ from a bounded number of copies of $(X^n)^a$
 for every positive $a$. The bound is independent of $a$. This premise
-has no height, precision or modular conclusion. Its derivation for the
-full ordinary spectrum remains open here.
+has no height, precision or modular conclusion. The [v0.6.7 derivation](CompareLift.lean) supplies it for the
+full ordinary spectrum.
 
 1. [Repeat](LiftRepeat.lean) and [Batch](LiftBatch.lean) derive exponential
    bounds on coefficients by repeating a fixed finite batch. A zero
@@ -845,3 +844,98 @@ are visible in theorem signatures and are distinct from axioms.
 [Exact finite tests](../tests/test_diagonal_lift.py) cover both truncations,
 a failed accuracy budget, copy and selector counts, nonbinary alphabets,
 and the marked-rank obstruction.
+
+## Spectral comparison and scalar extension (v0.6.7)
+
+[CompareTheorem](CompareTheorem.lean) states
+`ATG.Ordinary.comparison_and_scalar_extension` in the order of the
+[proposition in the preprint](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L593-L635).
+The field and its extension are arbitrary Lean fields in `Type`. The sites
+form a finite type with at least two elements. The choice of decidable
+equality on the sites is for finite sums and products. A single joint
+evaluation can involve an infinite family of finite tensors.
+
+### What the theorem quantifies over
+
+[CompareRaw](CompareRaw.lean) uses a finite coordinate type at every site.
+`X.Res Y` gives one matrix per site sending $Y$ to $X$ with exact arithmetic.
+[CompareRing](CompareRing.lean) quotients by mutual restriction and proves
+the commutative semiring laws. The sum places its arguments into disjoint
+local blocks. The product groups coordinates at each site.
+[ComparePower](ComparePower.lean) identifies powers and sums of copies with
+these operations. [CompareLaws](CompareLaws.lean) proves the order bounds
+by selecting a nonzero entry and by expanding into coordinate tensors.
+[CompareNatural](CompareNatural.lean) proves that diagonal orders reflect
+ordinary integer inequalities using a matrix cut.
+
+A [point](CompareBase.lean) is a monotone unital semiring homomorphism
+into the reals. Order preservation implies nonnegativity. The quantifier in
+[CompareTensor](CompareTensor.lean) ranges over **all** such maps. The
+point space is nonempty. [CompareCompact](CompareCompact.lean) realizes
+it as closed conditions in a product of compact intervals and gives a
+uniform positive gap for strict comparisons.
+
+### How one copy bound works for every power
+
+1. [CompareCatalyst](CompareCatalyst.lean) records the relation
+   $a\preceq b$ when $az\le bz$ for some nonzero $z$. This auxiliary
+   relation allows cancellation of common nonzero factors.
+2. [ComparePolynomial](ComparePolynomial.lean) and
+   [CompareAdjoin](CompareAdjoin.lean) prove an order extension lemma
+   with a subtraction-free divided difference identity. The argument
+   follows [Fritz, Abstract Vergleichsstellensätze I, §§5–6](https://arxiv.org/abs/2003.13835).
+   Common multipliers record denominators inside the semiring.
+3. [CompareZorn](CompareZorn.lean) extends a failed comparison maximally.
+   [CompareStrict](CompareStrict.lean) proves totality and
+   [CompareValue](CompareValue.lean) uses rational upper bounds to construct
+   a real-valued monotone homomorphism. This point would violate strict
+   comparison, so the auxiliary tensor $Z$ must exist.
+4. Reusing $Z$ gives $X^n Z\le Y^n Z$. The inequalities $1\le Z\le C$
+   absorb it, with one integer $C$ for all $n$. The proof is classical
+   and does not compute an optimal constant or efficient local maps.
+
+### Scalar extension
+
+[CompareMap](CompareMap.lean) proves that coefficient extension is a
+monotone semiring homomorphism. Given one restriction upstairs,
+[CompareProjection](CompareProjection.lean) takes its powers and applies
+a linear retraction to the ground field **after** multiplying local
+coefficients. [CompareCode](CompareCode.lean) groups monomials by exponent
+vectors. [CompareDescent](CompareDescent.lean) uses at most $(n+1)^d$
+copies downstairs for a fixed $d$. [ComparePolyRate](ComparePolyRate.lean)
+removes this factor from exponential comparisons.
+
+[CompareSeparator](CompareSeparator.lean) constructs two semiring
+expressions from a finite set of separated coordinates by splitting a
+sum of squares into positive terms on opposite sides. Compactness and
+strict comparison then give [point extension](CompareExtension.lean).
+[CompareField](CompareField.lean) proves that a single point extends on
+all tensors at once, and that restriction of points gives the reverse
+inclusion of joint evaluation sets. There is no finite-degree assumption.
+
+### Connection to arithmetic lifting
+
+[CompareLift](CompareLift.lean) supplies the old `FixedComparison`
+premise for arbitrary shapes, using [CompareTranslate](CompareTranslate.lean)
+to recover actual `ConstantCopies` witnesses. The ordinary and linear-grid
+integral corollaries in [CompareTheorem](CompareTheorem.lean) use real
+or complex coefficients and need no assumed spectral comparison theorem.
+The comparison at each point along the input sequence remains an input.
+
+[CompareLabelClass](CompareLabelClass.lean) and [CompareSupply](CompareSupply.lean)
+compute the binary label and direct sum in the quotient. Adapting the
+full point family to the earlier `Precision.Spectrum` requires its
+`nontrivial` law, expressed by `Active`. A full-set label suffices.
+This condition applies only to that adapter. The unrestricted mixed-error
+lift still needs `DigitConstruction`. The geometric price bounds also
+require the appropriate `Flat` laws.
+
+[CompareExamples](CompareExamples.lean) tests both directions for diagonal
+sizes two and three, simultaneous evaluation over the rationals and
+complex numbers, and a three-site lift with two different supports.
+[CompareMatrix](CompareMatrix.lean) obtains one copy in the two-site case.
+The scaled tests in [CompareMatrixLift](CompareMatrixLift.lean) are
+auxiliary evaluations used for weak rank inequalities. Only the unscaled
+rank is used as a normalized matrix spectral point.
+[Independent exact tests](../tests/test_spectral_comparison.py) cover
+projection, copy counts and the risk of checking only one cut.
