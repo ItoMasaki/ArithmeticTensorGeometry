@@ -580,3 +580,127 @@ existence of a modular k-flat for every k.
 4,096 signed codes for two specified binary readings, test unequal
 fibers, and exercise the grid penalty on 32 rank-loss examples.
 A separate four-site fixture checks all 16 sign assignments.
+
+## Modular comparison and the high-precision diagonal bound (v0.6.5)
+
+The reference is the December 11 [preprint source](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex).
+The following results use the coordinate convention of lines 855–913.
+
+### Modular preorder on based dyadic tensors
+
+[ModOrder](ModOrder.lean) allows heterogeneous finite types on the same
+sites. In `run` the same copy label occurs at every site. In `power` each
+site stores a word of length $n$. A rational is of height at most $a$ if
+its absolute value is at most $2^a$ and multiplying it by $2^a$ gives an
+integer. A single height bound on a tensor is uniform in its entries.
+[ModCopies](ModCopies.lean) proves `rel_iff_real`, so quantifying over
+positive integer rates $r$ with $|J|^r\le 2^n$ gives exactly the original
+quantifier over positive real copy exponents. The formulas extend to
+smaller site sets. The paper uses at least two sites.
+
+| Proof | Conclusion |
+| --- | --- |
+| [ModHeight](ModHeight.lean), [ModAccuracy](ModAccuracy.lean) | If a map has height $h$, at most $2^a$ copies and $2^b$ input coordinates, then $|\iota|h+b+a+d$ bits suffice for $d$ bits of output accuracy including both errors. |
+| [ModCompose](ModCompose.lean), [ModTrans](ModTrans.lean) | Compose the actual arrays and split the copy exponent. Choose the inner precision after fixing the outer height. `Based` has a Lean `Preorder` instance. |
+| [ModExact](ModExact.lean), [ModRounding](ModRounding.lean) | Tensor powers commute with the local restrictions. Exact one-copy rational restrictions between dyadic tensors imply modular comparison, including maps with odd denominators. |
+| [ModProduct](ModProduct.lean), [ModZero](ModZero.lean) | Tensor product is monotone in both factors. A tensor lies below zero exactly when it is zero. |
+| [ModPin](ModPin.lean), [ModTail](ModTail.lean) | With a unit target entry and a nonempty site set, witnesses on large multiples of a fixed positive stride suffice. The stride may depend on both rates. The extra supply words pay for deleting the excess length. |
+| [ModReal](ModReal.lean), [ModSynthesis](ModSynthesis.lean) | Starting with real maps of at most exponential magnitude on block multiples, round them uniformly on a dyadic grid. One bit of slack absorbs the added error. `RealBlocks.rel` and `Rel.real_blocks` give the two directions under the indicated hypotheses. |
+
+The remaining parts of the paper's semiring lemma include addition,
+grouping, trivial-site extension and monotonicity for every bipartite
+flattening. The modules do not construct a quotient semiring of all
+rational tensors or a decision procedure for comparison.
+
+### The general theorem and its hypotheses
+
+[PrecisionBound](PrecisionBound.lean) follows lines 1372–1452. It proves
+the ordinary and divisible conclusions as little-o bounds on the positive
+part of the deficit, also for arbitrary size sequences tending to infinity.
+For the lattice case this means
+
+$$
+\max\left(0,\sum_i\log_2(d_{m,i})\,w_i-c_m-\delta\log_2(2+h_m)\right)=o(n_m).
+$$
+
+The index set $I$ is fixed, finite and nonempty, all alphabet sizes are
+positive integers and their total bit count is $O(n_m)$. The widths
+$w_i$ and full-set width $\delta$ are strictly positive. For the paper
+choose all supports of size at least two, combine labels on equal supports,
+use size one for missing labels, and pin singleton labels. This input
+normalization is external. The theorem takes the following mathematical
+data explicitly.
+
+- [PrecisionModel](PrecisionModel.lean) specifies `Flat`, a monotone
+  evaluation with its formulas on the target and augmented supply,
+  allowing both zero and positive scale. `Spectrum` supplies the ordinary
+  point family, coordinate selection, and the binary-label and direct-sum
+  evaluations. To apply this to the paper one must supply the actual full
+  spectrum over the chosen field and derive the evaluation laws from the
+  modular flat. The abstract point type alone does not assert completeness.
+- [PrecisionNoise](PrecisionNoise.lean) handles entrywise errors in a
+  characteristic-zero normed field. `ordinary` uses every positive
+  exponential decay rate. `divisible` uses an even radix, the ceiling of
+  the real accuracy exponent on the high term, and an integer clearing
+  exponent for the low term. No size bound is imposed on the high term.
+- `DiagonalLift` is the outstanding subsequence lemma specialized to
+  these binary tensors. Its input has strict ordinary spectral comparison
+  along a growing subsequence, all fixed error rates and, in the lattice
+  case, the eventual inequality $\log_2(2+h_m)<b_m k$. The full lemma
+  in the paper also treats other integral tensors and a non-strict
+  limsup threshold.
+
+The proof is by contradiction. [PrecisionLimit](PrecisionLimit.lean)
+extracts a common convergent subsequence of normalized rates from a linear
+deficit. [PrecisionBlock](PrecisionBlock.lean) rounds each positive
+direction strictly down, including at integer boundaries.
+[PrecisionGap](PrecisionGap.lean) chooses one fixed pair of exponent
+vectors and enough selector bits. [PrecisionLabels](PrecisionLabels.lean)
+constructs the coordinate embeddings and proves their action on powers.
+[PrecisionSupply](PrecisionSupply.lean) builds the actual direct sum with
+the shared selector, exhibits a unit entry, and bounds the cost at positive
+scale. `Spectrum.strict` handles a different maximizing support at each
+ordinary point. The cut of the approximant works simultaneously for all
+points and all accuracy rates. After the assumed lifting step,
+`Flat.compare` contradicts the strict gap. [PrecisionLoss](PrecisionLoss.lean)
+turns this into the little-o statement and shows how to remove a sublinear
+denominator charge.
+
+### Progress inside the lifting step
+
+[PrecisionLift](PrecisionLift.lean) proves `lift_iff_real_blocks`. This
+isolates the remaining construction of real local maps on repeated
+blocks from the spectral hypotheses on possibly sparse powers. The
+conversion to dyadic maps and the passage from multiples to every large
+power are proved. The construction from the sparse powers remains open
+in this formalization.
+
+[PrecisionTruncate](PrecisionTruncate.lean) bounds the ordinary discarded
+tail and counts retained terms. [PrecisionBranch](PrecisionBranch.lean)
+bounds denominator loss and recursion depth when the processed positions
+are fresh and numerous enough. [PrecisionDigit](PrecisionDigit.lean)
+bounds small branches with signed radix exponents and absorbs the
+low-denominator words of a large branch into a single radix multiple.
+`large_digit` instantiates this split at the computed cutoff. Producing
+all branches, proving their combined count and accumulated error budgets,
+and assembling them into the required maps are separate remaining steps.
+
+### A direct result without the lifting hypothesis
+
+[PrecisionSlice](PrecisionSlice.lean) and
+[PrecisionAsymptotic](PrecisionAsymptotic.lean) handle two distinguished
+terminal legs and any number of additional legs determined by the first.
+The finite estimates cover disjoint identity blocks. On an identity of
+order $r$ the ordinary estimate gives full rank after a signed local
+restriction when the squared error is below one. On the integer grid
+a squared residual at most $r/16$ gives a loss of at most
+$\delta\log_2(2+h)+2\delta$ in the restricted matrix price. The limiting
+statements use exponential ambient growth, superexponential accuracy and,
+for the grid corollary, a sublinear log denominator. The price is computed
+from signed local reductions. Identifying it with a full geometric price
+at arbitrary sites would require an additional argument.
+
+[Exact Python tests](../tests/test_mod_order.py) exercise both error types,
+negative controls, rational rounding, copy counts, separation at zero, and
+the rank-one example in lines 1390–1398. Run them independently with
+`python -m unittest discover -s tests -p 'test_mod_order.py' -v`.

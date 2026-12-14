@@ -13,7 +13,9 @@ for path in "$@"; do
 done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
-if [[ ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/DominatedConvergence.olean ||
+if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Pow/Real.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Topology/Sequences.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/DominatedConvergence.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/MetricSpace/Completion.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/MetricSpace/Pseudo/Pi.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Data/Matrix/Block.olean ||
@@ -22,7 +24,8 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/DominatedConverge
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
-  lake exe cache get Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
+  lake exe cache get Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
+    Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
     Mathlib/Data/Matrix/Block.lean Mathlib/Data/Matrix/Kronecker.lean \
     Mathlib/Topology/MetricSpace/Completion.lean Mathlib/Topology/MetricSpace/Pseudo/Pi.lean \
     Mathlib/MeasureTheory/Integral/DominatedConvergence.lean Mathlib/LinearAlgebra/Vandermonde.lean \
@@ -48,7 +51,12 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          WireTransport WireOptimum WireProduct WireExample WireBoxes
          FlatLocal FlatGather StarRestriction FlatClosure FlatObstructions
          Radix SharedBlocks FluxFiber FluxReadings FluxMinor FluxCodes FluxTerminals
-         MatrixSpectrum RankBridge SignSlice SliceLocal SliceBound)
+         MatrixSpectrum RankBridge SignSlice SliceLocal SliceBound
+         ModHeight ModOrder ModCopies ModCompose ModAccuracy ModExact ModTrans
+         ModRounding ModZero ModProduct ModPin ModTail
+         PrecisionSlice PrecisionAsymptotic PrecisionLimit PrecisionBlock PrecisionGap PrecisionLoss
+         PrecisionLabels PrecisionSupply PrecisionNoise PrecisionModel PrecisionBound
+         PrecisionBranch PrecisionDigit PrecisionTruncate ModReal ModSynthesis PrecisionLift)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

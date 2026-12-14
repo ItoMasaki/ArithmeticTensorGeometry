@@ -42,6 +42,40 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.6.5　モジュラー比較と高精度対角下界
+
+[原論文の定義](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L855-L913) に沿って、各点の基底と二進有理数の成分を持つテンソルを Lean で比較します。任意の $\epsilon>0$ と正整数 $c$ に対し、十分大きいすべての $n$ で、$Y^{\otimes n}$ の直和コピーを高々 $2^{\epsilon n}$ 個使い、局所線形写像で $P_n$ を作ります。次の条件を満たせば $X\preceq_{\rm M}Y$ です。
+
+$$
+X^{\otimes n}=P_n+G_n+L_n,\qquad
+G_n\in 2^{cn}\mathbb Z,\quad |L_n|\le 2^{-cn}\quad\text{（各成分）}.
+$$
+
+写像の係数には共通の高さ上限 $Kn$ が必要です。絶対値は $2^{Kn}$ 以下、分母は $2^{Kn}$ の約数です。$K$ は精度とコピー数の指定に応じて選べます。同じ成分に二種類の誤差が同時に現れても構いません。
+
+| 対象 | Lean での到達点 |
+| --- | --- |
+| [比較の定義](lean/ModOrder.lean) と [コピー数](lean/ModCopies.lean) | 整数条件 $|J|^r\le 2^n$ をすべての正整数 $r$ で課すことと、論文の実数指数での条件の同値性を証明 |
+| [前順序](lean/ModTrans.lean) | 反射律・推移律を証明。二進有理テンソル間の [有理係数による厳密な制限](lean/ModRounding.lean)、[テンソル積の単調性](lean/ModProduct.lean)、[ゼロとの比較](lean/ModZero.lean) も証明 |
+| [固定長の倍数から全冪への移行](lean/ModTail.lean) | 目標に値 1 の成分があるとき、各精度で選んだブロック長の十分大きい倍数だけ検査すればよい。[実係数の写像の丸め](lean/ModSynthesis.lean) まで証明 |
+| [一般高精度対角下界](lean/PrecisionBound.lean) | **条件付き**。通常誤差版 `ordinary` と算術誤差版 `divisible` を、[評価の条件](lean/PrecisionModel.lean) と部分列からの移行補題 `DiagonalLift` のもとで証明 |
+| [二つの端点と任意個の補助脚](lean/PrecisionSlice.lean) | 残りの添字が片方の端点から決まる実数の対角テンソルについて、移行補題を使わずに局所縮約後のランクから有限精度の下界を証明。[漸近版](lean/PrecisionAsymptotic.lean) も収録 |
+
+[一般定理](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1372-L1452) では、共有ラベルの総ビット数が $O(m)$、幾何学的費用が $w_m$、近似のスペクトル費用の上界が $c_m$ とします。各成分の通常誤差が $2^{-\omega(m)}$ なら $c_m\ge w_m-o(m)$。偶数基数 $D$ で、可除誤差が $D^{\lceil\lambda_m m\rceil}$ の整数倍、微小誤差の絶対値が $D^{-\lambda_m m}$ 以下、$\lambda_m\to\infty$ で、微小誤差に $D^{h_m}$ を掛けると整数になる場合の結論は次の通りです。
+
+$$
+\max\{0,\,w_m-c_m-\Delta(S)\log_2(2+h_m)\}=o(m).
+$$
+
+**残る証明**　[部分列からの移行補題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1454-L1555) では、任意に疎な部分列上の近似とスペクトルの厳密不等式から、固定長の倍数で使える実係数の局所写像を構成する必要があります。[この工程と移行補題の同値性](lean/PrecisionLift.lean) を示し、[通常誤差の展開](lean/PrecisionTruncate.lean)、[整数桁の誤差評価](lean/PrecisionDigit.lean)、[再帰の深さ](lean/PrecisionBranch.lean) を個別に証明しました。全分岐の写像をコピー数の予算内で組み立てる工程と、論文のスペクトル・平坦空間から評価条件を導く工程が残ります。一般の直和との両立、点のグループ化、任意の切断のランク単調性など、論文の半環前順序に関する補題全体も未完です。
+
+```bash
+bash lean/check.sh
+python -m unittest discover -s tests -p 'test_mod_order.py' -v
+```
+
+[有理数による独立テスト](tests/test_mod_order.py) は、誤差の合成、冪を取った後の丸め、コピー数、ゼロとの比較を検査します。さらに、$J=2^m$、$L=D^{m^2}$、$A_{ij}=L^{i-j}$ のランク 1 の例で、単位行列との差を上下の誤差に分けると $h_m=m^2(J-1)$ に達することを確認します。分母の項だけで対角の主項を賄える例です。
+
 ## v0.6.4.post1　前提の検証と、格子の構成を使わない証明
 
 [原論文の境界フラックス補題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1606-L1623) と [モジュラー不等式](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1877-L1909) は、モジュラーな $k$ 次元平坦空間の存在を前提とします。前の版ではさらに、一般の配置を格子上に組み立てる工程と費用比較を仮定しました。この版では、どの仮定が外せるかを個別に検証しました。
@@ -58,7 +92,7 @@ $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合は�
 
 **単純に仮定を取り除けない理由**　[反例の形式証明](lean/FlatObstructions.lean) では、前の抽象モデルで上限が 1 なのに上界 0 の検査が通る例を構成しました。大域的評価だけが集約条件を破れることが原因です。具体的な半環表示から集約条件が従う場合、新旧の上限は一致します。また、距離 1 で $2^N$ 個の記号を共有する境界符号に費用 $M=0$ を自由に代入すると、フラックスとの差は $N$ になります。これは費用と近似テンソルを結ぶ条件が必要であることを示す例です。
 
-**残る範囲**　任意の多端点配置での原論文全体の形式証明は完了していません。[一般のモジュラー不等式](lean/FlatClosure.lean) では、従来の格子構成と費用評価が与えられれば、許容評価の存在自体も結論として導きます。一般の近似テンソルからこの格子構成を作る工程、一般の高精度対角定理、選択用テンソルの値と幾何学的な幅の同定は引き続き必要です。
+**残る範囲**　任意の多端点配置での原論文全体の形式証明は完了していません。[一般のモジュラー不等式](lean/FlatClosure.lean) では、従来の格子構成と費用評価が与えられれば、許容評価の存在自体も結論として導きます。一般の近似テンソルからこの格子構成を作る工程、一般の高精度対角定理のうち v0.6.5 で明示した移行補題、選択用テンソルの値と幾何学的な幅の同定は引き続き必要です。
 
 ```bash
 bash lean/check.sh
@@ -547,7 +581,7 @@ print(xy.grad)
 - `cost()`、`cut_rank(left)` は添字の記述から計算します。`dense()` は要素数が既定で 100 万を超えると停止します。各軸では後に指定した添字ほど速く変わります。
 - `flatten(tensor, left)` は左側の軸を行、残りを列にまとめます。`exact_rank(matrix)` は小規模な整数行列に対して有理数体上のランクを返します。一般の最小 CP ランクを決定する機能はありません。
 - `restrict(tensor, maps)` は各軸に 1 枚ずつ、形状 `(出力次元, 入力次元)` の行列を作用させます。NumPy と PyTorch の両方で利用できます。
-- 厳密な記号式を返す API と、浮動小数点で値を返す API を区別してください。一般テンソルの上下界が一致した場合は厳密値を返します。漸近定理の証明、数体上の比較定理は対象外です。
+- 厳密な記号式を返す API と、浮動小数点で値を返す API を区別してください。一般テンソルの上下界が一致した場合は厳密値を返します。Lean で検証した漸近定理の範囲と残る仮定は各バージョンの説明を参照してください。数体上の一般比較定理は対象外です。
 
 ## 参照箇所
 
@@ -555,5 +589,6 @@ OpenAI, [*Arithmetic tensor geometry* (December 11, 2026)](https://github.com/op
 
 - `thm:geometric-cost`、`cor:no-saving` — 平面上のコストと 1 コピー当たりの下界
 - `thm:robust-cut-rank` — 2 種類の誤差がある場合の行列ランク
+- `modular:def:modorder`、`modular:thm:diagonals`、`modular:lem:diagonal-lift` — モジュラー比較と高精度下界
 - `modular:thm:modular-hyper` — エントロピーを使った下界の 2 進・平面の場合
 - 付録 A `thm:code-cut` — 有限アーベル群の符号とそのアフィン剰余類に対するガウス切断公式
