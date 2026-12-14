@@ -988,7 +988,58 @@ with entries bounded by D^H and total absolute integer weight at most W.
 The leaf list records the scalar result. It has no bound on its length
 and carries no simultaneous local-map witness. The conservative tree
 bound spends 3(g+1)b radix digits in the discard estimate. It does not
-give a cutoff uniform in unbounded g. The remaining [DigitConstruction](LiftDigits.lean)
-requires a shared history-indexed family, the sharper count across
+give a cutoff uniform in unbounded g. The fixed-depth shared family is now constructed below.
+[DigitConstruction](LiftDigits.lean) still requires the sharper count across
 generations, and the copy and height bounds of [Expansion](LiftAssembly.lean).
 The unrestricted mixed tensor lift remains open in this implementation.
+
+## Shared histories and local maps (v0.6.9)
+
+[ATG.Shared.common_histories](LiftSharedMain.lean) starts with a real
+block X, an integral supply Y with a unit entry, and ConstantCopies for
+the powers of X over an RCLike field. The number of sites is finite
+and positive. Fix an even radix D ≥ 2, target rate C, depth g and
+modulus rate H₀. The theorem chooses k, F and β before the repetition
+count b. For all sufficiently large b it works for any data satisfying
+
+- Z = X + N with Z integral, D^h X integral and |N| ≤ D^(-q),
+- T integral with no magnitude bound, q > 0 and M ≤ H₀ b,
+- b ≤ g r, h(r−1) ≤ b and β b ≤ q(cut+1), using natural subtraction.
+
+The high term is D^q T. The finite list of histories is determined by
+the schedule with H = k(b+1), m = Fb and the high-position parameters.
+Each history has a restriction from Y^b. There is one finite copy type J
+and one family of real local matrices for the entire sum. For each x,
+the contraction U(x) equals the sum of the replays and there exists
+an integer z(x) satisfying
+
+    |(Z + D^q T)^b(x) − 2^M z(x) − U(x)| ≤ D^(-Cb).
+
+Here powers of tensors mean tensor powers. The matrices are chosen before
+x. Only the integer witness and numerical evaluations may vary with x.
+
+1. [Schedule](LiftShared.lean), [local errors](LiftSharedStep.lean) and
+   [recursive correctness](LiftSharedRec.lean) separate the branch tests
+   from coefficient values. [High digits](LiftSharedHigh.lean) are chosen
+   at individual block keys. [Replay](LiftSharedTrace.lean) preserves
+   multiplicities and [validity](LiftSharedFresh.lean) proves that each
+   return consumes at least r fresh positions and stops within the cutoff.
+2. [Block maps](LiftSharedMaps.lean) join restrictions on disjoint
+   positions, using coordinate expansions for the high and residual
+   factors. [Recursion](LiftSharedWalk.lean), [assembly](LiftSharedWhole.lean)
+   and [individual histories](LiftSharedRouteMaps.lean) give the witnesses.
+3. [Plane construction](LiftSharedPlane.lean) rounds local matrix entries
+   once per group. [Group preparation](LiftSharedGroups.lean) fills
+   unreachable overlapping pairs only for the scalar interface.
+   [Error propagation](LiftSharedError.lean) yields the
+   [simultaneous theorem](LiftSharedTheorem.lean) for varying blocks.
+4. [Signed powers](LiftSharedPowers.lean) and [ConstantCopies](LiftSharedCopies.lean)
+   derive the required disjoint restrictions. [Amplification](LiftSharedGrowth.lean)
+   and [discard rates](LiftSharedCut.lean) remove the corresponding
+   numerical premises at fixed depth.
+
+The list is explicit in Lean and noncomputable. There is no claim that
+it is compressed into Lift.Paths. The copy counts and coefficient bounds
+in each Rep are existential. In particular β and F can depend on g and
+the fixed block. The uniform estimates needed by DigitConstruction and
+the unrestricted mixed diagonal lift remain open here.
