@@ -1043,3 +1043,36 @@ it is compressed into Lift.Paths. The copy counts and coefficient bounds
 in each Rep are existential. In particular β and F can depend on g and
 the fixed block. The uniform estimates needed by DigitConstruction and
 the unrestricted mixed diagonal lift remain open here.
+
+## Uniform resources (v0.6.10)
+
+[uniform_resources](LiftBudgetMain.lean) assumes even D ≥ 2, integral supply Y
+with a unit entry and ConstantCopies for the fixed real block X over ℝ or ℂ.
+Fix H₀. There exists L before choosing the accuracy C and depth g. For
+each C,g there is β and for all sufficiently large b the following holds.
+Use integral Z,T with Z = X+N, integral D^h X, |N| ≤ D^(-q), q positive,
+M ≤ H₀ b, b ≤ g w, h(w−1) ≤ H₀ b and β b ≤ q(cut+1). Here w is the
+recursion width, distinct from the copy parameter r below.
+
+Modulo 2^M the b-fold power of Z + D^q T is represented with absolute
+error ≤ D^(-Cb) in every coordinate. Each ExponentPlan × History slot
+uses at most 2^(3b) (card(Key A)+1)^(cut+⌊M/q⌋) copies of the b-fold
+supply, with local coefficient magnitude ≤ 2^(Lb). Height here measures
+log magnitude, with no assertion about denominators.
+
+1. [Digit support](LiftBudgetLeading.lean) controls the exponent of a
+   nonzero plane. [Routes](LiftBudgetRoute.lean) pay for disjoint fresh
+   positions. [History](LiftBudgetHistory.lean) includes high digits.
+2. [Counting](LiftBudgetCount.lean) preserves list multiplicity.
+   [Slots](LiftBudgetSlots.lean) absorbs the polynomial plane factor
+   into 2^b for fixed g. [Packing](LiftBudgetPack.lean) embeds occurrences
+   by cardinality and pads with zeros. Slot labels need not decode a route.
+3. [uniform_gate](LiftBudgetGate.lean) takes positive r,d, n ≥ 24r and
+   card(Key A)+1 ≤ 2^(dn). Set p = 16rd, cut = ⌊b/p⌋ and take positive
+   q ≥ max(p H₀, β p). Then the per-slot count a satisfies a^(4r) ≤ 2^(nb).
+
+This proves the numerical copy gate of [Expansion](LiftAssembly.lean).
+The total number of slots still depends on g. The precision threshold
+can depend on g and X, and the starting b can depend on g. Instantiating
+the block parameters in the order required by [DigitConstruction](LiftDigits.lean)
+and transporting the result to the full Paths interface remain open.

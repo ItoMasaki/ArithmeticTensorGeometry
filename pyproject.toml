@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arithmetic-tensor-geometry"
-version = "0.6.9"
+version = "0.6.10"
 description = "Tensor bounds with Lean verification, exact geometric costs and optional PyTorch optimization"
 readme = "README.md"
 requires-python = ">=3.10"

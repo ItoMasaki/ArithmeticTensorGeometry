@@ -42,6 +42,14 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.6.10　再帰世代を横断するコピー数・高さの一様評価
+
+v0.6.9 と同じ整数供給・定数コピー比較を前提に、[一様評価](lean/LiftBudgetMain.lean) と [コピー数の不等式](lean/LiftBudgetGate.lean) を証明しました。固定したブロックと高さ予算に対して、再帰深度 g と誤差目標 C を決める前に定数 L を選べます。
+
+- [各履歴](lean/LiftBudgetHistory.lean) で新しく処理した位置を数え、非ゼロの桁の指数を評価します。[履歴をまとめる操作](lean/LiftBudgetPack.lean) は重複を保存します。
+- 十分大きい反復数 b で、各枠の局所写像の係数の絶対値は 2^(Lb) 以下です。ブロック長 n ≥ 24r で精度が十分なら、各枠のコピー数 a は a^(4r) ≤ 2^(nb) を満たします。
+- 必要精度と反復数の下限は g に依存します。枠の総数も g に依存します。[定理の仮定と残る課題](lean/README.md#uniform-resources-v0610) と [整数検算](tests/test_budget.py) を参照してください。
+
 ## v0.6.9　全出力座標で共通する再帰履歴と局所線形写像
 
 [主定理 `ATG.Shared.common_histories`](lean/LiftSharedMain.lean) は、固定した再帰深度で、すべての出力座標に同じ履歴リストと同じ局所線形写像を使えることを示します。整数値の供給テンソルに成分 1 があり、実数テンソル X の各正整数乗が一定コピー数で厳密に実現できると仮定します。この実現は実数・複素数のどちらでも使えます。
@@ -50,7 +58,7 @@ $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合は�
 - [履歴ごとの局所写像](lean/LiftSharedRouteMaps.lean) を構成し、[共通の写像](lean/LiftSharedTheorem.lean) にまとめます。所定の格子・誤差・深度条件の下で、絶対誤差は全座標で D の −Cb 乗以下です。
 - [分数による独立テスト](tests/test_shared_histories.py) は2サイト、3ブロックの全64出力を確認します。
 
-深度に依存しない精度条件と、論文のコピー数・高さの上限は未証明です。[定理の条件と依存関係](lean/README.md#shared-histories-and-local-maps-v069) を参照してください。
+v0.6.9 時点ではコピー数・高さの定量評価を含みません。[定理の条件と依存関係](lean/README.md#shared-histories-and-local-maps-v069) を参照してください。
 
 ## v0.6.8　再帰的桁展開と丸め誤差（座標ごとの定理）
 
@@ -60,7 +68,7 @@ $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合は�
 - [再帰](lean/LiftRadixRec.lean) は格子への吸収、微小項の破棄、保持を区別します。[誤差評価](lean/LiftRadixRate.lean) は丸めを導入した節で一度だけ計上します。
 - [高位の桁列](lean/LiftRadixCount.lean) は既存の ExponentPlan に単射で対応づけます。[有理数テスト](tests/test_radix.py) は負の商と再帰分岐を独立に検査します。
 
-**v0.6.9 での更新**　座標ごとの保持項リストから、固定深度で全出力に共通する履歴と局所写像まで進みました。論文のコピー数・高さ・一様な打ち切り条件を満たす [DigitConstruction](lean/LiftDigits.lean) の証明は残っています。[証明の範囲と数式](lean/README.md#recursive-radix-expansion-v068) を参照してください。
+**v0.6.9 での更新**　座標ごとの保持項リストから、固定深度で全出力に共通する履歴と局所写像まで進みました。全条件を同時に満たす [DigitConstruction](lean/LiftDigits.lean) の証明は残っています。[証明の範囲と数式](lean/README.md#recursive-radix-expansion-v068) を参照してください。
 
 ## v0.6.7　スペクトル比較定理と体の拡大
 
