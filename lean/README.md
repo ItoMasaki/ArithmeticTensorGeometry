@@ -818,12 +818,12 @@ remaining factors are integral, then truncates the low terms. The
 clearing exponent is unrestricted. Ordinary superexponential accuracy
 alone need not pay for multiplication by very large high coefficients.
 
-[Digits](LiftDigits.lean) states the outstanding `DigitConstruction`
+[Digits](LiftDigits.lean) states the `DigitConstruction`
 obligation for unrestricted mixed errors. Starting with one accurate
 block and its exact restrictions, it asks for a family of branch maps,
 an entrywise decomposition, and an error budget for each branch.
 Generating those maps by recursive digit expansion and controlling
-roundoff at each generation remain open.
+roundoff at each generation are proved in v0.6.11 for even D ≥ 2.
 
 - [Exponent](LiftExponent.lean) counts initial exponent lists with
   sum at most $Mnb$. [History](LiftHistory.lean) encodes the first
@@ -927,7 +927,7 @@ compute the binary label and direct sum in the quotient. Adapting the
 full point family to the earlier `Precision.Spectrum` requires its
 `nontrivial` law, expressed by `Active`. A full-set label suffices.
 This condition applies only to that adapter. The unrestricted mixed-error
-lift still needs `DigitConstruction`. The geometric price bounds also
+lift uses `DigitConstruction`, now proved below for even D ≥ 2. The geometric price bounds also
 require the appropriate `Flat` laws.
 
 [CompareExamples](CompareExamples.lean) tests both directions for diagonal
@@ -989,9 +989,9 @@ The leaf list records the scalar result. It has no bound on its length
 and carries no simultaneous local-map witness. The conservative tree
 bound spends 3(g+1)b radix digits in the discard estimate. It does not
 give a cutoff uniform in unbounded g. The fixed-depth shared family is now constructed below.
-[DigitConstruction](LiftDigits.lean) still requires the sharper count across
+[DigitConstruction](LiftDigits.lean) also requires the sharper count across
 generations, and the copy and height bounds of [Expansion](LiftAssembly.lean).
-The unrestricted mixed tensor lift remains open in this implementation.
+The next sections supply those estimates and the mixed diagonal lift.
 
 ## Shared histories and local maps (v0.6.9)
 
@@ -1042,7 +1042,7 @@ The list is explicit in Lean and noncomputable. There is no claim that
 it is compressed into Lift.Paths. The copy counts and coefficient bounds
 in each Rep are existential. In particular β and F can depend on g and
 the fixed block. The uniform estimates needed by DigitConstruction and
-the unrestricted mixed diagonal lift remain open here.
+the unrestricted mixed diagonal lift are addressed in the next two sections.
 
 ## Uniform resources (v0.6.10)
 
@@ -1075,4 +1075,61 @@ This proves the numerical copy gate of [Expansion](LiftAssembly.lean).
 The total number of slots still depends on g. The precision threshold
 can depend on g and X, and the starting b can depend on g. Instantiating
 the block parameters in the order required by [DigitConstruction](LiftDigits.lean)
-and transporting the result to the full Paths interface remain open.
+and transporting the result to the full Paths interface are done below.
+
+## Depth-uniform precision (v0.6.11)
+
+[uniform_precision](LiftTailMain.lean) applies to even D ≥ 2, positive r,d,
+an integral supply Y with a unit entry, and a real block X with
+ConstantCopies over ℝ or ℂ. Write d,e,J for exponents satisfying
+card(Key A)+1 ≤ 2^d, card(Key B) ≤ D^e and |Y| ≤ D^J before powering.
+Given a modulus and denominator budget H and desired accuracy C, take
+
+```text
+p = 16rd
+Q = p (2H + 2 + (1+e+J) + C + (H+3) + (d+1))
+cut = floor(b/p)
+```
+
+Q is independent of n, X, its comparison maps, h and g. Fix n ≥ 24r and
+the block X. The height multiplier L precedes C. For each C, all
+sufficiently large b work simultaneously for **every** depth g. With
+recursion width w, assume b ≤ gw, M ≤ Hnb, h(w−1) ≤ Hnb, integral
+D^h X, Z = X+N integral, |N| ≤ D^(-q) and q ≥ Qn.
+For arbitrary integral T the b-fold power of Z + D^q T is represented
+modulo 2^M with absolute error at most D^(-Cnb) in every coordinate.
+Each slot uses a copies with a^(4r) ≤ 2^(nb) and coefficients bounded
+by 2^(Lb). The construction is existential and need not be efficient.
+
+- [Mass](LiftTailMass.lean) bounds an integer digit on s fresh positions
+  by D^(l + D·number_of_sites + (1+e+J)s) for the current supply.
+  [Reserve](LiftTailStep.lean) accounts for each fresh position once.
+  [Subset summation](LiftTailSums.lean) and [recursion](LiftTailRec.lean)
+  replace repeated full-tree factors by (2+2g)^b (1+card P)^(g+1),
+  including errors at internal nodes. P is the type of digit planes.
+- [Error](LiftTailError.lean) separates discarded residuals from roundoff.
+  [Payment](LiftTailPay.lean) and [rows](LiftTailRows.lean) allow the
+  internal digit width to depend on the depth and the comparison maps.
+  The precision of the input stays fixed.
+- [All depths](LiftTailDepth.lean) takes a common eventual threshold
+  over the finitely many depths with 2+2g below the block output
+  dimension. Above or at that threshold, [wide](LiftTailWide.lean)
+  distributes a dense residue representation across the available
+  slots with zero error. This uses the cardinality of History, not a
+  requirement that each slot decode a particular recursive trajectory.
+- [Noise](LiftTailNoise.lean) recovers the real grid from the complex
+  hypothesis. [Expansion](LiftTailExpansion.lean) flattens the blocks,
+  uses stopping index zero, and places the residual at one path.
+  [digit_construction](LiftTailDigits.lean) proves the original
+  [DigitConstruction](LiftDigits.lean) with j=1, M=c, n₀=24r, H=c,
+  J=0 and C=c+k+2. No upper bound on h is needed for this step.
+- [mixed_boundary and mixed_divisible](LiftTailBound.lean) remove the
+  digit premise, including the limsup boundary in the former.
+  [diagonal_grid](LiftTailSpectrum.lean) uses the concrete spectrum on
+  nontrivial site types with Active, which follows from a full label.
+  The sequence must still satisfy the stated spectral, selector and
+  noise conditions. The geometric lower bound still requires Flat and
+  the input estimates of Precision.divisible.
+
+[Exact tests](../tests/test_tail_precision.py) check nonzero discards,
+the recurrence, the precision boundary and signed dense residues.

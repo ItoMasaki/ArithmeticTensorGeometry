@@ -101,7 +101,12 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          LiftBudgetCount LiftBudgetBlock LiftBudgetLeading LiftBudgetDigits
          LiftBudgetPlane LiftBudgetSource LiftBudgetRoute LiftBudgetHistory
          LiftBudgetRows LiftBudgetUniform LiftBudgetSlots LiftBudgetPack
-         LiftBudgetMain LiftBudgetGate)
+         LiftBudgetMain LiftBudgetGate
+         LiftTailSums LiftTailMass LiftTailPower LiftTailRate
+         LiftTailPay LiftTailStep LiftTailRec LiftTailError
+         LiftTailRows LiftTailUniform LiftTailPack LiftTailWide
+         LiftTailDepth LiftTailMain LiftTailNoise LiftTailExpansion
+         LiftTailDigits LiftTailBound LiftTailSpectrum)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
