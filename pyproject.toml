@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arithmetic-tensor-geometry"
+version = "0.1.0"
+description = "Experiments with planar shared-index tensors and two-error bounds"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.2"]
+
+[project.urls]
+Repository = "https://github.com/ItoMasaki/ArithmeticTensorGeometry"
+
+[tool.setuptools.packages.find]
+where = ["src"]
