@@ -233,9 +233,9 @@ proof. It checks the threshold at ε² = 1/512 and takes D = 1.
 3. [Truncation.lean](Truncation.lean) separately proves exponential
    decay of the scalar binomial tail and a common ceiling exponent
    for a signed sum after clearing denominators. These estimates do
-   not establish the finite comparison. In particular the signed
-   permutation expectation and lattice boundary code (now in v0.6.2), flux theorem and
-   transfer from flat values to probe bounds are still required.
+   not establish the finite comparison. The signed permutation expectation and lattice
+   boundary code are treated in v0.6.2. Conditional flux and probe
+   transfer results appear in v0.6.3 and v0.6.4.
 
 The script compiles all four modules and prints axiom dependencies.
 An axiom audit does not remove explicit hypotheses from a theorem.
@@ -287,10 +287,10 @@ has size |A|^((M−N)(h−1)) for a finite alphabet A. `joint_count` multiplies
 these sizes over independent labels. [Directional](Directional.lean)
 computes the directional sum and its finite centered weighted average.
 
-The finite sum is only one part of the flux argument. The general
-measure and asymptotic lower bound, the identification of the full
-tensor-network expansion with a family of `Term` witnesses, and the
-existence of probes remain open in this formalization.
+The finite sum is only one part of the flux argument. See v0.6.3 for the measure
+and conditional asymptotic lower bound, and v0.6.4 for the probe
+theorem. Identifying the full tensor-network expansion with a family
+of `Term` witnesses is still required.
 
 ### Independent finite checks
 
@@ -373,3 +373,97 @@ when the squared residual is at most r/16 and 2^b clears denominators.
 log(2+b) = o(N) and entrywise errors eventually bounded by exp(−cN)
 for every c > 0. No preparation premise is needed. The separate
 `no_grid` theorem gives full real rank at error at most 1/(2r).
+
+## Spectral spaces and testing upper bounds by wires (v0.6.4)
+
+The target is [the auxiliary-wire lemma and its simultaneous form](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1912-L1951).
+The Lean namespace is `ATG.Wire`. The source space `E` may be an entire
+Euclidean space. A tensor identifier `T` includes its placement and refers
+to a nonzero tensor. An omitted zero summand needs no test. The finite
+family of bounds can be empty.
+
+### Statements and assumptions
+
+- [WireSpace](WireSpace.lean) defines a chart for a commutative semiring
+  with a restriction relation and rank comparisons. Its nonzero elements
+  are closed under sums and products. The function on placed identifiers
+  is shared across charts. `Atlas.cover` requires every rule visible on
+  a finite domain to come from a supported chart or a local compatibility
+  rule. This allows explicit constraints for insertion of trivial factors.
+- `Atlas.simultaneous` chooses the finite extension and one natural
+  multiplicity before quantifying over the target pseudometric space,
+  nonexpansive map and evaluation. `Pullback` requires exact binary wire
+  lengths in the image, local spectral laws, nonnegativity and gathering
+  to any marked point. [WireTransport](WireTransport.lean) derives the
+  last two requirements from positivity rules and transport of grouped
+  legs to a single point where the value is zero.
+- [WireProduct](WireProduct.lean) interprets the sum of lengths as the
+  value of a nonzero product of binary wires in any supported chart
+  representing those wires. Each ordered pair occurs m times. The
+  diagonal terms vanish and both orientations count, so each unordered
+  pair of distinct points occurs 2m times.
+- [WireOptimum](WireOptimum.lean) proves compactness under the gathering
+  and nonnegativity assumptions on global flats. For a nonempty flat
+  family the supremum is attained. `Atlas.optimum_iff_tests` characterizes
+  an upper bound on this supremum by the tests with every positive slack.
+  For necessity in the reverse direction one tests the inclusion into E.
+  The one-sided transfer from a pointwise bound does not require attainment.
+
+### Why finite wires suffice
+
+[WireScale](WireScale.lean) and [SpectralRules](SpectralRules.lean)
+express the scaled logarithms of monotone semiring homomorphisms by
+closed relations. At positive scale the exponential satisfies the direct
+sum law. At zero scale the rank bound and nonnegativity force vanishing.
+[WireMetric](WireMetric.lean) proves unique extension of each transported
+evaluation to the completion. `complete_spectral` in WireTransport extends
+the evaluations jointly for a fixed finite set of slots, preserving all
+specified charts, extra closed rules and wire lengths by density.
+
+The proof of transfer uses a compact product indexed by all placed
+identifiers. It bypasses the pointed ultralimit in the paper. For a
+chosen origin each coordinate fits in the closed interval from zero
+to its gathering budget. [WireTransfer](WireTransfer.lean) fills unused
+coordinates with zero and proves this leaves the local tests unchanged.
+For any finite set U the penalty in [WireCost](WireCost.lean) is
+
+$$
+L_U(h)=\sum_{x,y\in U}\bigl(d(x,y)-h(\mathrm{wire}(x,y))\bigr).
+$$
+
+A failure for every finite extension and multiplicity would give a
+family of closed bad sets with the finite intersection property. For
+a finite subfamily take the union of its sites and the largest
+multiplicity. [WireCompact](WireCompact.lean) then obtains one global
+evaluation satisfying every local rule and violating the bound with
+slack for every multiplicity. Each loss must vanish. Thus every pair
+retains its distance, contradicting the bound on flats. The proof gives
+existence, with no computable bound on the number of sites or wires.
+
+### Connection to the modular inequality
+
+[WireBoxes](WireBoxes.lean) takes a common probe P for Z, L, G and the
+selector J. It uses P once for the summand and twice for the selector.
+The image evaluation can vary across centers and scales. The local
+multinomial selector costs at most two bits per tile. Summation yields
+the earlier `Flux.Upper` estimate with the probe losses eliminated.
+`Atlas.modular_from_optima` uses the attained flat optima and the positive
+parts of the two excess costs. The selector still needs a flat upper
+bound. The assembly hypothesis supplies a box for every choice of
+probes with a mesh estimate, the boundary preparations and an upper
+bound using raw retained costs. The comparison of each of the four
+imaged values with its flat bound is now a conclusion.
+
+Constructing this atlas and all the assembly data for arbitrary tensors
+over a field remains open here. The complete geodesic spectral extension,
+pointed ultralimit and curvature theorems of the paper are outside this proof.
+
+### Examples
+
+[WireExample](WireExample.lean) instantiates the rank semiring of
+two-terminal diagonal labels at unit distance. It constructs the flat,
+proves uniqueness and gathering, and shows that rank four passes the
+tests exactly for bounds at least two. [The Python tests](../tests/test_wires.py)
+enumerate 1,127 maps using two finite model scores. They illustrate why
+extra sites and multiple copies may be needed. The tree score carries
+no assertion of spectral realizability.

@@ -82,9 +82,16 @@ end ATG.Flux.Geometry
 namespace ATG.Flux
 open Filter Asymptotics MeasureTheory ATG.Modular ATG.Boundary ATG.ErrorSpectrum
 
+def Upper (a b s d KL KG Δ : ℝ) (M : ℕ → ℝ) (scale : ℕ → ℕ) (tile : ℝ) : Prop :=
+  ∀ᶠ N : ℕ in atTop, ∃ (p : Profile) (z l g j x y : ℝ),
+    0 < p.volume ∧ p.L ≤ a*p.volume ∧ p.G ≤ b*p.volume ∧
+    0 ≤ x ∧ 0 ≤ y ∧ z-x ≤ -d+s ∧ l-x ≤ KL+s ∧ g-x ≤ KG+s ∧ j-y ≤ Δ+s ∧
+    M N ≤ scale N * (tile + s/3 +
+      (p.Z*z + p.L*l + p.G*g + p.cost*j - (x+2*y)*p.volume)/p.volume)
+
 /-- Data for one pair of cutoffs and one mesh accuracy. All geometry
 may depend on those choices. The scale N is allowed to grow afterwards. -/
-structure Boxes (a b s d KL KG Δ : ℝ) where
+structure BoxesWith (s : ℝ) (test : (ℕ → ℝ) → (ℕ → ℕ) → ℝ → Prop) where
   D : Type
   [md : MeasurableSpace D]
   μ : Measure D
@@ -108,11 +115,15 @@ structure Boxes (a b s d KL KG Δ : ℝ) where
   assembly : G.Assembly scale (fun N j => bits (A N j)) (fun N => bits (S N)) M
   tile : ℝ
   mesh : ∀ᶠ N : ℕ in atTop, scale N*(tile-s/3) ≤ G.flux (fun j => bits (A N j))
-  upper : ∀ᶠ N : ℕ in atTop, ∃ (p : Profile) (z l g j x y : ℝ),
-    0 < p.volume ∧ p.L ≤ a*p.volume ∧ p.G ≤ b*p.volume ∧
-    0 ≤ x ∧ 0 ≤ y ∧ z-x ≤ -d+s ∧ l-x ≤ KL+s ∧ g-x ≤ KG+s ∧ j-y ≤ Δ+s ∧
-    M N ≤ scale N * (tile + s/3 +
-      (p.Z*z + p.L*l + p.G*g + p.cost*j - (x+2*y)*p.volume)/p.volume)
+  upper : test M scale tile
+
+abbrev Boxes (a b s d KL KG Δ : ℝ) := BoxesWith s (Upper a b s d KL KG Δ)
+
+/-- Keep the geometry, assembly and mesh, and derive the required cost bound. -/
+def BoxesWith.mapUpper {s : ℝ} {f g : (ℕ → ℝ) → (ℕ → ℕ) → ℝ → Prop}
+    (B : BoxesWith s f) (step : ∀ M scale tile, f M scale tile → g M scale tile) :
+    BoxesWith s g :=
+  { B with upper := step _ _ _ B.upper }
 
 theorem probe_of_boxes {α β d KL KG Δ : ℝ}
     (h : ∀ a b s : ℝ, α < a → β < b → a+b < 1 → 0 < s →
