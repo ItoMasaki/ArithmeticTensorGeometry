@@ -8,7 +8,7 @@ open Real
 
 private def coord (x : Bool) : ℝ := if x then 1 else 0
 
-local instance : MetricSpace Bool := MetricSpace.induced coord
+local instance unitMetric : MetricSpace Bool := MetricSpace.induced coord
   (by intro x y; cases x <;> cases y <;> simp [coord]) inferInstance
 
 def chart : Chart ℕ where

@@ -467,3 +467,116 @@ tests exactly for bounds at least two. [The Python tests](../tests/test_wires.py
 enumerate 1,127 maps using two finite model scores. They illustrate why
 extra sites and multiple copies may be needed. The tree score carries
 no assertion of spectral realizability.
+
+## Which hypotheses can be discharged (v0.6.4.post1)
+
+The [boundary flux lemma](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1606-L1623)
+and [shared-label theorem](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1877-L1909)
+in the paper assume the existence of a modular spectral flat.
+The earlier Lean interfaces exposed additional assumptions related
+to costs, spectra and assembly. The results below distinguish these.
+
+### Spectrum and tests
+
+[FlatLocal](FlatLocal.lean) imposes exactly the same local conditions on
+the limiting evaluations as on the finite images. The family is compact.
+The following are equivalent for a source with a specified origin.
+
+- A global admissible flat exists.
+- On each finite set some image realizes all distances exactly.
+- On each finite set, for every positive tolerance, some image realizes
+  all distances up to that tolerance.
+
+The finite witnesses need no consistency. One can extend unused entries
+by zero and apply compactness to the closed constraints. Every nonempty
+family attains its optimum. In the empty case the extended-real
+supremum is minus infinity and a finite obstruction exists.
+`Atlas.extended_iff_tests` needs neither a nonemptiness premise nor
+a separate gathering estimate. This uses the admissible family. On
+the original family, `extended_agree` records exactly when the two
+suprema coincide under the stated sufficient hypotheses.
+
+[FlatGather](FlatGather.lean) prices a label of dimension d by comparing
+its powers against binary wires in both directions. [StarRestriction](StarRestriction.lean)
+realizes every tensor by a restriction of a star over any field.
+It supplies the actual local maps and proves the coefficient identity.
+`Presentation` still specifies how the concrete objects map into the
+abstract semiring, including compatibility with products and restrictions.
+
+[FlatClosure](FlatClosure.lean) proves compactness for represented charts
+and a dichotomy between an attained maximum and a finite obstruction.
+It also proves that a successful family of box constructions forces
+existence of an admissible flat. If the family were empty, the comparison
+could be applied with a unit deficit and zero correction costs, contrary
+to positive theta. `modular_of_boxes` obtains all four optima from the
+box input. `modular_represented` converts the result to the original
+family for represented charts. The selector coefficient is its actual
+optimum. Identifying it with the width of an arbitrary Euclidean support
+is a separate geometric step.
+
+[FlatObstructions](FlatObstructions.lean) checks countermodels to
+dropping premises from the older abstract interfaces. For example, an
+unrestricted extra coordinate can make the family noncompact. Even if
+its value is bounded by one, image gathering can force it to zero while
+the original flat optimum is one. A two-terminal diagonal of dimension
+2^n has flux n, so a free budget of zero cannot satisfy the old boundary
+claim. These examples concern the abstract data types only.
+
+### Direct proofs for two terminals
+
+[MatrixSpectrum](MatrixSpectrum.lean) works over any field. Local
+restriction of a finite matrix is equivalent to the rank comparison.
+Rank defines a normalized spectral point, and every such point agrees
+with it on each matrix. [RankBridge](RankBridge.lean) computes the
+supremum over those points on nonzero matrices, relates it to the
+diagonal chart and proves the following applications over the reals.
+
+- [Radix](Radix.lean) works with an arbitrary natural base D at least
+  two, denominator exponent b and grid exponent q at least one.
+  [SharedBlocks](SharedBlocks.lean) constructs the disjoint identity
+  blocks and their total energy for arbitrary embeddings of the
+  shared and private label words into the two terminals. This permits
+  unused positions. `Shared.spectral_modular` and `spectral_ordinary`
+  prove the loss bound with only the entropy term. These proofs also
+  establish nonvanishing of the approximant.
+- [FluxFiber](FluxFiber.lean) extracts a signed identity minor from
+  a boundary support with two bijective readings. Fix the second
+  terminal's first reading and take a largest fiber of the first
+  terminal's opposite reading. Every nonzero mixed entry would make
+  the two selected words equal by the two bijections.
+  [FluxReadings](FluxReadings.lean) computes the flux from actual leg
+  dimensions and coordinates. No factorization of the code into
+  independent labels is needed.
+- [FluxMinor](FluxMinor.lean), [FluxCodes](FluxCodes.lean) and
+  [FluxTerminals](FluxTerminals.lean) bound this flux by the price
+  of the approximation. For r support words the finite entrywise
+  thresholds are 1/(2r) in the ordinary case and 1/(4r) with a grid
+  error. The grid penalty at distance δ is δ log₂(4(2+b)).
+  `Code.uniform_ordinary` and `Code.uniform_grid` pass to the high
+  precision limit. Both use the spectral upper bound on the given
+  approximant directly, with no preparation or box input.
+
+### Additional legs and open cases
+
+[SignSlice](SignSlice.lean) proves conservation of mean squared
+Frobenius error under independent signed covectors on extra legs.
+[SliceLocal](SliceLocal.lean) implements the contraction with certified
+local linear maps. In [SliceBound](SliceBound.lean) the ideal extra
+word is a function of the first terminal. Consequently the first
+terminal can remove the induced sign exactly. The chosen contraction
+preserves the integer grid and controls the norm. The two conclusions
+give a concrete restriction of the approximant and a spectral lower
+bound on the resulting matrix. They do not identify its price with
+the price of a general tensor at the original positions.
+
+The general many-terminal geometric argument still requires the
+construction of `System.BoxInput` from raw approximation hypotheses,
+including the boundary comparison at high precision. A general
+representation of all tensor operations over the ground field and the
+selector width identity are also outstanding. No claim here establishes
+existence of a modular k-flat for every k.
+
+[Exact regression tests](../tests/test_flux_codes.py) exhaust the
+4,096 signed codes for two specified binary readings, test unequal
+fibers, and exercise the grid penalty on 32 rank-loss examples.
+A separate four-site fixture checks all 16 sign assignments.

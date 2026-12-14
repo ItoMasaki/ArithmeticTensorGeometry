@@ -16,11 +16,14 @@ cd "$mathlib"
 if [[ ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/DominatedConvergence.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/MetricSpace/Completion.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/MetricSpace/Pseudo/Pi.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Data/Matrix/Block.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Data/Matrix/Kronecker.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Vandermonde.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
+    Mathlib/Data/Matrix/Block.lean Mathlib/Data/Matrix/Kronecker.lean \
     Mathlib/Topology/MetricSpace/Completion.lean Mathlib/Topology/MetricSpace/Pseudo/Pi.lean \
     Mathlib/MeasureTheory/Integral/DominatedConvergence.lean Mathlib/LinearAlgebra/Vandermonde.lean \
     Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.lean \
@@ -42,7 +45,10 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          FluxCapacity FluxPoles FluxExterior FluxInterpolation FluxCopy FluxVandermonde
          FluxDecode ContinuousFlux FluxLimit BoundaryFlux FluxAssembly FluxRank
          SpectralRules WireCost WireCompact WireMetric WireScale WireTransfer WireSpace
-         WireTransport WireOptimum WireProduct WireExample WireBoxes)
+         WireTransport WireOptimum WireProduct WireExample WireBoxes
+         FlatLocal FlatGather StarRestriction FlatClosure FlatObstructions
+         Radix SharedBlocks FluxFiber FluxReadings FluxMinor FluxCodes FluxTerminals
+         MatrixSpectrum RankBridge SignSlice SliceLocal SliceBound)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
