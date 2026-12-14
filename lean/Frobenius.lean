@@ -110,7 +110,7 @@ theorem energy_identity {k : Type} [Fintype k] {f : k → n} (hf : Function.Inje
   simpa [Matrix.one_apply] using h
 
 omit [DecidableEq n] in
-theorem energy_sub (A B : Matrix n n ℝ) {s t : ℝ} (ht : 0 ≤ t)
+theorem energy_sub (A B : Matrix m n ℝ) {s t : ℝ} (ht : 0 ≤ t)
     (ha : energy A ≤ s) (hb : energy B ≤ s * t^2) :
     energy (A-B) ≤ s * (1+t)^2 := by
   rcases ht.eq_or_lt with rfl | ht

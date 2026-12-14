@@ -30,7 +30,9 @@ export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          Parity Refinement Optimized BinaryCheck BinaryData IntervalCheck IntervalData Census
          Dyadic Frobenius RobustRank ErrorReplay ErrorSpectrum
-         Modular TwoSite Truncation Probes)
+         Modular TwoSite Truncation Probes
+         SignedPermutation Propagation Discard Network
+         BoundarySweep Lattice Chambers Directional)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

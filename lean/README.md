@@ -234,8 +234,68 @@ proof. It checks the threshold at ε² = 1/512 and takes D = 1.
    decay of the scalar binomial tail and a common ceiling exponent
    for a signed sum after clearing denominators. These estimates do
    not establish the finite comparison. In particular the signed
-   permutation expectation, lattice boundary code, flux theorem and
+   permutation expectation and lattice boundary code (now in v0.6.2), flux theorem and
    transfer from flat values to probe bounds are still required.
 
 The script compiles all four modules and prints axiom dependencies.
 An axiom audit does not remove explicit hypotheses from a theorem.
+
+## Signed draws and boundary codes (v0.6.2)
+
+These results address the finite ingredients of the [box construction](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1981-L2099).
+
+### Randomized contraction
+
+[SignedPermutation](SignedPermutation.lean) models a draw as an independent
+permutation and sign table for each leg. For two different input words,
+flipping one sign cancels their Gram entry. Swapping coordinates identifies
+all diagonal means. The sum of those entries is the original squared
+Frobenius norm. The proof of `gram_mean_both` applies to real rectangular
+matrices with finite, nonempty input alphabets.
+
+[Propagation](Propagation.lean) applies the Gram identity to each column
+of an incoming matrix. [Network](Network.lean) uses a bijection to pack all
+spectator coordinates into columns. A `Term` starts with a deterministic
+vector and appends independent local draws. Its three kinds of node have
+root mean square gains bounded by 1, ε and 1+ε. `Term.moment` inducts
+over this construction, including arbitrary rewiring between stages.
+`two_steps` illustrates the construction starting at an identity matrix.
+
+[Discard](Discard.lean) proves a triangle inequality for finite RMS norms
+and combines it with the binomial tail from v0.6.1. `network_discard`
+uses the moment theorem for every supplied expansion term with at least
+m small-error tiles. If m ≥ an and a > α, a single draw bounds all entries
+of the discarded sum by the starting scale times exp(−(a−α)n log 2).
+The terms can reuse the same draws. `discard_boundary` gives a threshold
+on the side length for any requested exponential decay per boundary unit.
+
+### Direction-independent boundary
+
+[BoundarySweep](BoundarySweep.lean) solves parity checks recursively in
+a strictly increasing level order over any additive commutative group.
+[Lattice](Lattice.lean) constructs that order by counting check locations
+of greater height. A port with no neighboring tile becomes an external
+leg. The others are in bijection with tile and nonmaximizing-port pairs.
+
+[Chambers](Chambers.lean) defines a single code by tile equalities and
+permuted parity equations. Internal coordinates are tile symbols, so the
+port permutations can incorporate the inverse tile relabeling. Each
+strict maximizing direction gives an equivalence `chamber` from the
+same boundary support to the incoming words. The sign may depend on
+the entire configuration. For M checks, N tiles and h ports, the support
+has size |A|^((M−N)(h−1)) for a finite alphabet A. `joint_count` multiplies
+these sizes over independent labels. [Directional](Directional.lean)
+computes the directional sum and its finite centered weighted average.
+
+The finite sum is only one part of the flux argument. The general
+measure and asymptotic lower bound, the identification of the full
+tensor-network expansion with a family of `Term` witnesses, and the
+existence of probes remain open in this formalization.
+
+### Independent finite checks
+
+The Python tests enumerate 3,072 signed input/output draws for a 2 by 6
+matrix. For an eight-tile box with three ports, they freeze a seeded
+relabeling for each modulus (2 and 3) and exhaust the inputs of each
+independent degree layer. All six strict orders are compared with direct
+parity enumeration, including the signs, across 46,824 layer sweeps.
