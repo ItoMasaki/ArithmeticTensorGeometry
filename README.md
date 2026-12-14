@@ -48,15 +48,27 @@ $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合は�
 
 | 対象 | Lean で証明した内容 |
 | --- | --- |
-| [全端点が 1 種類のラベルを共有](lean/LiftSharedProof.lean) | 2 点以上の任意の有限集合で、1 点と残りを分ける行列ランクを使って `DiagonalLift` を証明。実数と複素数、通常誤差と算術誤差の両方に対応。選択ビット数が上極限に等しい場合も含む |
+| [全端点が全ラベルを共有](lean/LiftFullProof.lean) | 2 点以上の任意の有限集合で、1 点と残りを分ける行列ランクを使って `DiagonalLift` を証明。実数と複素数、通常誤差と算術誤差の両方に対応。選択ビット数が上極限に等しい場合も含む |
 | [一般の整数テンソル](lean/LiftIntegral.lean) | 通常誤差と分母指数が線形以下の算術誤差で、原論文の先行命題から必要な性質 `FixedComparison` を仮定して移行を証明。供給に値 1 の成分があればよく、[目標には不要](lean/LiftRemainder.lean) |
-| [複数の共有ラベル](lean/LiftBounds.lean) | 通常誤差の [`ordinary_lift`](lean/LiftOrdinary.lean) と、$h_m=O(n_m)$ の算術誤差の移行を証明。スペクトル比較 `SpectralComparison` と平坦空間の評価 `Flat` のもとで $c_m\ge w_m-o(n_m)$ を導出。可除誤差の大きさに上限は不要 |
+| [ラベルごとに共有範囲が異なる場合](lean/LiftBounds.lean) | 通常誤差の [`ordinary_lift`](lean/LiftOrdinary.lean) と、$h_m=O(n_m)$ の算術誤差の移行を証明。スペクトル比較 `SpectralComparison` と平坦空間の評価 `Flat` のもとで $c_m\ge w_m-o(n_m)$ を導出。可除誤差の大きさに上限は不要 |
 | [両方の誤差が残る場合](lean/LiftSeparated.lean) | 近似項と可除誤差の絶対値が $2^{G_m}$ 以下で、微小誤差が $2^{-\omega(n_m+G_m+2)}$ の場合に、スペクトル比較と任意の固定率での可除性から移行を証明。分母上限は不要 |
 | [一般の算術誤差](lean/LiftDigits.lean) | **部分証明**。分岐ごとの写像と誤差分解を構成する命題 `DigitConstruction` を切り出した。これとスペクトル比較から、上極限が選択ビット数に等しい場合や選択ビット数が 0 の場合も含めて移行を導出 |
 
+**全端点で全ラベルを共有する場合の必要十分条件**　目標のラベル数を各 $2^{t_i}$、供給の各直和成分のラベル数を $2^{x_i}$ とします。[モジュラー比較が成立する条件](lean/LiftFullOrder.lean) と、空でないラベル集合での [選択ビット数の最小値](lean/LiftFullCost.lean) を Lean で証明しました。
+
+$$
+T\preceq_{\rm M} X\otimes D_S(2^k)
+\quad\Longleftrightarrow\quad
+\prod_i 2^{t_i}\le 2^k\sum_i 2^{x_i},
+\qquad
+k_{\min}=\max\left(0,\sum_i t_i-\left\lfloor\log_2\sum_i 2^{x_i}\right\rfloor\right).
+$$
+
+たとえば目標が $2\times4=8$ 通り、供給が $2+4=6$ 通りなら、最小値は 1 ビットです。追加のコピーと 2 種類の誤差を許しても、0 ビットでは比較できません。供給が $4+4=8$ 通りなら 0 ビットで足ります。ラベルごとに共有する端点が違う場合には、この式を適用できません。
+
 **具体的な下界**　1 種類のラベルを全点が共有するとき、ラベル数 $d$ は任意の正整数で構いません。精度 $q$ が $4d\le 2^q$ を満たせば、分母指数 $h$ の算術誤差に対して、どの 1 点で切って得た行列 $A$ も $d\le 4(2+h)\operatorname{rank}(A)$ を満たします。[有限版と漸近版](lean/LiftSharedBound.lean) とも、`Flat` やスペクトル比較命題を仮定していません。
 
-**なぜ比較の前提が必要か**　前版の `Spectrum` には、[原論文のスペクトル比較命題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L575-L582) の全条件が入っていません。たとえば、値がちょうど 1 の成分だけに印を付け、その 0–1 行列のランクを返す評価も許します。単位行列の全成分から $2^{-n^2}$ を引くと、この評価は 0 になります。評価点が 1 個あっても前版の条件だけから移行補題が導けないことを [Lean で証明](lean/LiftNonempty.lean) しました。この反例は抽象的な定義に対するものです。原論文のスペクトル点にはより強い条件があります。
+**なぜ比較の前提が必要か**　前版の `Spectrum` には、[原論文のスペクトル比較命題](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L575-L582) の全条件が入っていません。たとえば、値がちょうど 1 の成分だけに印を付け、その 0–1 行列のランクを返す評価も許します。単位行列の全成分から $2^{-n^2}$ を引くと、この評価は 0 になります。評価点が 1 個あっても前版の条件だけから移行補題が導けないことを [Lean で証明](lean/LiftNonempty.lean) しました。算術誤差版でも、底 $D\ge2$、分母指数 $h_n=n^2$、摂動 $-D^{-n^2}$ を使って同様の反例を証明しました。この反例は抽象的な定義に対するものです。原論文のスペクトル点にはより強い条件があります。
 
 **残る工程**　論文のスペクトル点の定義から先行命題を証明することと、可除誤差が微小誤差を大幅に増幅し得る場合の再帰的な桁展開が残ります。[処理履歴の符号化](lean/LiftHistory.lean)、[指数列の個数評価](lean/LiftExponent.lean)、[分岐の合算とモジュラー比較への変換](lean/LiftAssembly.lean) は証明済みです。任意の近似テンソルから各分岐の写像を作り、各段階で生じる丸め誤差を抑える証明が必要です。
 

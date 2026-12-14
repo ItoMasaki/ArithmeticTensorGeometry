@@ -736,6 +736,29 @@ constructs a coordinate restriction of the augmented supply.
   unit width, with a charge of zero for ordinary errors and $\log_2(2+h)$
   on a grid. Neither a flat evaluation nor spectral completeness is a premise.
 
+### Several labels, each shared at every site
+
+[Full](LiftFull.lean) represents target letters by a dependent product
+and supply letters by a disjoint union together with a selector.
+[FullSpectrum](LiftFullSpectrum.lean) evaluates the concrete one-site
+flattening. [FullProof](LiftFullProof.lean) proves
+`Full.diagonal_over` over both fields and for both error models, including
+source alphabets whose sizes lie strictly between powers of two.
+`Full.diagonal_of_cut` also works for any family containing this test.
+[FullRates](LiftFullRates.lean) handles the non-strict limsup threshold
+used by `Full.diagonal_boundary`.
+
+[FullOrder](LiftFullOrder.lean) proves a converse for modular comparison.
+Writing $T$ for the product of target alphabet sizes and $R$ for the
+total supply size including the selector, every admissible test gives
+$T^n\le 4(2+Kn)jR^n$ for some fixed $K$ and copy count $j$.
+[FullGrowth](LiftFullGrowth.lean) uses all copy rates to deduce $T\le R$.
+The reverse implication is an exact coordinate selection. Thus
+[FullCost](LiftFullCost.lean) computes the minimum selector size for
+nonempty label sets as
+$\max(0,\sum_i t_i-\lfloor\log_2(\sum_i 2^{x_i})\rfloor)$ bits.
+These results require every label to be visible at every site.
+
 ### Why the abstract spectrum needs a stronger hypothesis
 
 [Obstruction](LiftObstruction.lean) proves that the shared bit cannot be
@@ -745,7 +768,11 @@ proves `Pair.marked_fails` with a singleton point family. Its score is
 the rank of the indicator matrix of entries equal to one. This respects
 selection and the required values on binary data, but perturbing every
 entry of the identity of order $2^n$ by $-2^{-n^2}$ makes the score zero.
-This refutes lifting for an arbitrary implementation of the v0.6.5
+For arithmetic errors, `Pair.marked_fails_grid` uses the identity of
+order $4^n$ and subtracts $D^{-n^2}$ from each entry. A single selector
+bit per block length covers the denominator charge eventually, but the
+augmented singleton has only two letters per factor. The necessary
+dimension inequality fails. Both counterexamples apply to the v0.6.5
 interface. The paper imposes stronger laws on ordinary spectral points.
 
 ### Ordinary errors and linear denominator exponents

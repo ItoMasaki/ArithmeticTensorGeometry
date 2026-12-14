@@ -14,6 +14,7 @@ done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
 if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Data/Nat/Log.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/Complex/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecificLimits/Normed.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Pow/Real.olean ||
@@ -28,7 +29,7 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Analysis/RCLike/Basic.lean Mathlib/Analysis/SpecificLimits/Normed.lean \
-    Mathlib/Analysis/Complex/Basic.lean \
+    Mathlib/Analysis/Complex/Basic.lean Mathlib/Data/Nat/Log.lean \
     Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
     Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
     Mathlib/Data/Matrix/Block.lean Mathlib/Data/Matrix/Kronecker.lean \
@@ -67,7 +68,9 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          LiftMixed LiftMixedError LiftMixedCount LiftSeparated LiftPack
          LiftMatrixNoise LiftRates LiftShared LiftSharedSpectrum LiftSharedProof LiftSharedBound
          LiftRemainder LiftIntegral
-         LiftObstruction LiftNonempty LiftBounds LiftHistory LiftExponent LiftAssembly LiftDigits)
+         LiftObstruction LiftBounds LiftHistory LiftExponent LiftAssembly LiftDigits
+         LiftFull LiftFullSpectrum LiftFullRates LiftFullProof LiftFullGrowth LiftFullOrder
+         LiftFullCost LiftNonempty)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

@@ -142,6 +142,30 @@ class DiagonalLiftTests(unittest.TestCase):
             self.assertLessEqual(slack*(8*r), n)
             self.assertLessEqual(2+h, 2**(k*n+slack+1))
 
+    def test_minimum_selector_for_full_supports(self):
+        # Compare the whole-bit formula to the first feasible alphabet embedding.
+        for count in (1, 2, 3):
+            for t, x in product(product(range(3), repeat=count), repeat=2):
+                target = prod(2**i for i in t)
+                supply = sum(2**i for i in x)
+                needed = max(0, sum(t) - (supply.bit_length()-1))
+                first = next(k for k in range(sum(t)+1) if target <= (2**k)*supply)
+                self.assertEqual(needed, first)
+
+    def test_marked_grid_counterexample(self):
+        # Both possible entries of the large identity can be checked separately.
+        for n, radix in product((6, 7, 12), (2, 3, 6)):
+            h = n*n
+            self.assertLess(2+h, 2**n)
+            epsilon = Q(1, radix**h)
+            self.assertEqual(epsilon * radix**h, 1)
+            for entry in (0, 1):
+                shifted = entry - epsilon
+                self.assertNotEqual(shifted, 1)
+                for rate in range(1, n+1):
+                    self.assertLessEqual(abs(entry-shifted), Q(1, radix**(rate*n)))
+            self.assertGreater(4**n, 2**n)
+
     def test_marked_rank_is_not_a_spectral_point(self):
         def marked(matrix):
             return rank([[int(x == 1) for x in row] for row in matrix])

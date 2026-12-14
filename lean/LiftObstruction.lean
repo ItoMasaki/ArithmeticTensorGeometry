@@ -36,7 +36,7 @@ private theorem grid_noise {h q : ℕ} {u v : ℚ} (hu : u = 1 ∨ u = 0)
     push_cast at hr ⊢
     exact hr
 
-private theorem factor_bound {α J : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+theorem factor_bound {α J : Type} [Fintype α] [DecidableEq α] [Nonempty α]
     [Fintype J] {q h : ℕ} (hq : 0 < q) (tiny : 4 * Fintype.card α ≤ 2^q)
     (F G : α → J → ℚ) (hf : ∀ i j, Height h (F i j)) (hg : ∀ i j, Height h (G i j))
     (acc : ∀ u v, Close q (if u = v then 1 else 0) (∑ j, F u j * G v j)) :
