@@ -7,3 +7,6 @@ dist/
 .coverage
 .pytest_cache/
 .ruff_cache/
+lean/.mathlib/
+*.olean
+*.ilean
