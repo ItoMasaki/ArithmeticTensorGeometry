@@ -65,4 +65,5 @@ jobs:
           python -m pip install .
           python examples/export_lean.py > "$RUNNER_TEMP/W.lean"
           python examples/export_lean.py --complex > "$RUNNER_TEMP/ComplexMatrix.lean"
-          bash lean/check.sh "$RUNNER_TEMP/W.lean" "$RUNNER_TEMP/ComplexMatrix.lean"
+          python examples/export_error.py > "$RUNNER_TEMP/DyadicCase.lean"
+          bash lean/check.sh "$RUNNER_TEMP/W.lean" "$RUNNER_TEMP/ComplexMatrix.lean" "$RUNNER_TEMP/DyadicCase.lean"

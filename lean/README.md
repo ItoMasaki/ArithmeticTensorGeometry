@@ -163,3 +163,31 @@ A different optimizer run can discover different exact maps. A successful
 Lean check certifies the cases in the file being checked, independently of
 the numerical residuals. The committed snapshot can be checked without
 Python or PyTorch using `bash lean/check.sh`.
+
+## Two errors (v0.6)
+
+For the real flattening, write A = 2^b Z and H = G / 2^q with both matrices
+integral. The following results formalize the matrix estimate in
+`thm:robust-cut-rank` of the [preprint](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026).
+
+- [Dyadic](Dyadic.lean) extracts a full-rank minor and uses multilinearity
+  to prove divisibility by M^(s − rank A) for the determinant of an
+  s-by-s matrix A + M H. Here M = 2^(b+q).
+- [Frobenius](Frobenius.lean) bounds rank loss at the identity and bounds
+  the log determinant by the squared Frobenius norm via the Gram spectrum.
+- [RobustRank](RobustRank.lean) combines the estimates. The only structural
+  hypothesis on Y in `robust_cut_rank` is a `Blocks` witness. The averaging
+  argument allows unused rows and columns and blocks sharing a row or column.
+- [ErrorReplay](ErrorReplay.lean) checks the full relative error and passes
+  a single sufficiently accurate block to `selected_bound`. The exporter
+  also checks its identity entries. The proof applies directly to the
+  displayed matrices, independently of how Python found the block.
+  When possible, `integral_bound` certifies k < rank using a rational
+  enclosure of the square root and log₂(1+x) ≤ 2x for x ≥ 0.
+- [ErrorSpectrum](ErrorSpectrum.lean) proves the entropy cap including
+  zero weights. The spectral and wire consequences are conditional on their
+  displayed inequalities. The modular hyperedge theorem itself is open
+  in this formalization.
+
+Run `python examples/export_error.py > DyadicCase.lean` followed by
+`bash lean/check.sh DyadicCase.lean`. Each export is a standalone module.

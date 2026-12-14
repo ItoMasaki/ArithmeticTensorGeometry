@@ -120,3 +120,98 @@ theorem exact_value (P : BitFamily {n} K F){variable} :
 #print axioms exact_value
 """
     return module + "\nend ATG.Exported\n"
+
+
+def lean_error_certificate(target, z_scaled, g, left, *, b, q, max_entries=256) -> str:
+    """Export the exact residual ratio and a symbolic rank bound for one cut.
+
+    A = 2**b Z and G (unscaled) must contain integers. Lean checks the
+    flattened matrices, the quotient G/2**q and one selected identity block.
+    The grouping of tensor axes into a matrix is performed here in Python.
+    """
+    from math import isqrt
+
+    from .bounds import _scaled_error_squared
+    from .linear import _integers, flatten
+    from .product import _integer
+
+    b, q = _integer(b, "b", 0), _integer(q, "q")
+    left = tuple(left)
+    a, high = _integers(z_scaled), _integers(g)
+    num, den = _scaled_error_squared(target, a, high, b, q, max_entries)
+    y, a, high = (flatten(x, left) for x in (target.dense(max_entries=max_entries), a, high))
+    m, n = y.shape
+    r = target.cut_rank(left)
+    # Identical nonempty row supports correspond to one crossing label.
+    # Pick one row and column per label, minimizing the block residual.
+    groups = {}
+    for i, row in enumerate(y):
+        support = tuple(map(int, np.flatnonzero(row)))
+        if support:
+            groups.setdefault(support, []).append(i)
+    if len(groups) != r:
+        raise ValueError("inconsistent cut rank")
+    residual = (y.astype(object) - high) * (1 << b) - a
+    blocks = ((rows, cols) for rows in zip(*groups.values()) for cols in zip(*groups))
+
+    def loss(block):
+        rows, cols = block
+        return sum(residual[i, j] ** 2 for i in rows for j in cols)
+
+    rows, cols = min(blocks, key=loss)
+
+    def vector(values):
+        return "![" + ", ".join(values) + "]"
+
+    def matrix(values):
+        return vector(vector(str(int(x)) for x in row) for row in values)
+
+    def indices(values):
+        return vector(f"⟨{i}, by decide⟩" for i in values)
+
+    # Upper enclosure of sqrt(num/(den-num)) rounded outward, then use
+    # log2(1+t) <= 2t. Lean checks both inequalities with integer arithmetic.
+    v = 1 << 32
+    u = 0 if num == 0 else 1 + isqrt((num * v * v - 1) // (den - num))
+    top = (den - num) * r * (q * v - 2 * u)
+    k = (top - 1) // (den * v * (q + b))
+    integer_proof = ""
+    if k >= 0:
+        integer_proof = f"""
+theorem integer_lower : {k} < (scaled A {b}).rank :=
+  integral_bound (U := {u}) (V := {v}) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) checked.2
+
+#print axioms integer_lower
+"""
+
+    return f"""import ErrorReplay
+namespace ATG.ExportedError
+open ATG.Dyadic Matrix
+set_option maxHeartbeats 4000000
+
+abbrev Mat := Matrix (Fin {m}) (Fin {n}) ℤ
+def Y : Mat := {matrix(y)}
+def A : Mat := {matrix(a)}
+def G : Mat := {matrix(high)}
+def H : Mat := {matrix(high // (1 << q))}
+def rows : Fin {r} → Fin {m} := {indices(rows)}
+def cols : Fin {r} → Fin {n} := {indices(cols)}
+
+theorem block_identity : Y.submatrix rows cols = 1 := by
+  ext i j
+  exact (by decide +kernel : ∀ i j, Y.submatrix rows cols i j =
+    (1 : Matrix (Fin {r}) (Fin {r}) ℤ) i j) i j
+
+theorem checked :
+    energy (realM Y - (scaled A {b} + realM G)) = (({num}:ℕ):ℝ)/({den}:ℕ) * energy (realM Y) ∧
+    rankBound {r} {b} {q} (Real.sqrt ((({num}:ℕ):ℝ)/({den}:ℕ))) ≤ (scaled A {b}).rank := by
+  have h : ∀ i j, G i j = (2:ℤ)^{q} * H i j := by decide +kernel
+  rw [show realM G = (2:ℝ)^{q} • realM H by ext i j; simp only [realM, Matrix.map_apply, h, Int.cast_mul, Int.cast_pow, Int.cast_ofNat, Matrix.smul_apply, smul_eq_mul]]
+  exact replay Y A H {b} {q} {num} {den} rows cols (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+#print axioms block_identity
+#print axioms checked
+{integer_proof}end ATG.ExportedError
+"""

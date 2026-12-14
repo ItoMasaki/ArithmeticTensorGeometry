@@ -12,13 +12,13 @@ from .exact import (
 )
 from .exact_bounds import ExactTwoErrorBound
 from .geometry import convex_hull, diameter, half_perimeter
-from .lean import lean_certificate
+from .lean import lean_certificate, lean_error_certificate
 from .linear import exact_rank, flatten, restrict
 from .product import SharedIndex, SharedProduct
 from .search import SpectralBounds, search_bounds
 
 __all__ = [
-    "DiagonalWitness", "SpectralBounds", "search_bounds", "lean_certificate",
+    "DiagonalWitness", "SpectralBounds", "search_bounds", "lean_certificate", "lean_error_certificate",
     "SharedIndex", "SharedProduct", "TwoErrorBound",
     "ExactSharedProduct", "ExactTwoErrorBound", "AbelianCode", "evaluate",
     "convex_hull", "diameter", "half_perimeter",
