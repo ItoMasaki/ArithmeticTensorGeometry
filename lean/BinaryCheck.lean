@@ -59,14 +59,14 @@ noncomputable section
 open LocalMaps
 open Parity (label triple)
 
-private theorem each {p : ℕ → ℕ → ℕ → Bool} (h : every p = true)
+theorem each {p : ℕ → ℕ → ℕ → Bool} (h : every p = true)
     (i j k : ℕ) (hi : i < 2) (hj : j < 2) (hk : k < 2) : p i j k = true := by
   simp only [every, Bool.and_eq_true] at h
   rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;>
     rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;>
     rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl <;> tauto
 
-private theorem key_eq {d : Fin 3 → ℕ} (j k : Key (fun i => Fin (d i))) :
+theorem key_eq {d : Fin 3 → ℕ} (j k : Key (fun i => Fin (d i))) :
     j = k ↔ (j 0).val = (k 0).val ∧ (j 1).val = (k 1).val ∧ (j 2).val = (k 2).val := by
   rw [funext_iff]
   simp [Fin.forall_fin_succ, Fin.ext_iff, Fin.succ]
@@ -83,24 +83,24 @@ variable {K : Type} [Field K]
 def target (bits : ℕ) : Placed 3 K :=
   ⟨fun _ => 2, fun j => (entry bits (j 0) (j 1) (j 2) : K)⟩
 
-private def rows (bits : ℕ) : Sparse (fun _ : Fin 3 => Fin 2) K :=
+def rows (bits : ℕ) : Sparse (fun _ : Fin 3 => Fin 2) K :=
   let t := fun i j k => (triple i j k, (entry bits i j k : K))
   [t 0 0 0, t 0 0 1, t 0 1 0, t 0 1 1, t 1 0 0, t 1 0 1, t 1 1 0, t 1 1 1]
 
-private theorem source (bits : ℕ) : coeff (rows (K := K) bits) = (target bits).data := by
+theorem source (bits : ℕ) : coeff (rows (K := K) bits) = (target bits).data := by
   funext j
   change (Fin 3 → Fin 2) at j
   rcases bit (j 0) rfl with h0 | h0 <;> rcases bit (j 1) rfl with h1 | h1 <;>
     rcases bit (j 2) rfl with h2 | h2 <;>
     simp [target, rows, coeff, sumOver, key_eq, triple, h0, h1, h2, ne20, ne21]
 
-private def matrix (a b c : Mat) (i : Fin 3) (r s : ℕ) : K :=
+def matrix (a b c : Mat) (i : Fin 3) (r s : ℕ) : K :=
   let m := if i = 0 then a else if i = 1 then b else c
   (m.num r s : K) / m.den
 
 variable [CharZero K]
 
-private theorem cast_eq {m n : ℤ} {d : ℕ} (hd : d ≠ 0) (h : (m == n * d) = true) :
+theorem cast_eq {m n : ℤ} {d : ℕ} (hd : d ≠ 0) (h : (m == n * d) = true) :
     (m : K) / d = (n : K) := by
   rw [beq_iff_eq.mp h, Int.cast_mul, Int.cast_natCast, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr hd)]
 

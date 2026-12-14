@@ -5,6 +5,76 @@ The script uses mathlib v4.19.0 at the pinned revision, downloading the needed
 precompiled dependencies into a separate checkout. Set `MATHLIB_DIR` to reuse
 an existing checkout at that revision. No generated proof objects are committed.
 
+## Basic theorems
+
+[Restriction.lean](Restriction.lean) identifies a sparse contraction with the
+full finite sum over all keys. This gives independence from the choice of sparse
+presentation, composition of local maps, reflexivity and transitivity of
+`Sends`, and invariance of the spectral value under mutual restrictions.
+
+[Normalization.lean](Normalization.lean) constructs dimension truncations on
+a fixed nonempty support $I$. The v0.5 theorems use a `BitFamily` with three
+properties for each member $H$.
+
+- Local linear maps cannot increase $H$.
+- $H(D_I(2))=\Delta(I)$.
+- $H(D_I(q^k))=kH(D_I(q))$ for every positive $q$ and natural $k$.
+
+For $m=\lfloor k\log_2 q\rfloor$, one can truncate from $2^{m+1}$ to $q^k$
+and then to $2^m$. The difference between the two bounding prices is one
+bit on the support. The Archimedean property eliminates that slack as $k$
+increases. `BitFamily.diagonal` derives the logarithmic formula for all label
+sizes. `BitFamily.toFamily` supplies the interface used by the earlier theorems.
+
+## Every nonzero binary tensor on the unit triangle
+
+[Geometry.lean](Geometry.lean) computes distances from the three coordinates
+and proves the pair and triple prices for a shared bit. The input byte uses
+row-major order, with entry 000 as its most significant bit.
+[Census.lean](Census.lean) combines the original 86 certificates with
+[169 additional rows](IntervalData.lean) from the baseline search. Those
+rows allow different supports and different sizes at the two endpoints.
+[IntervalCheck.lean](IntervalCheck.lean) handles dimensions of one at spectator
+sites and checks every coefficient by clearing denominators.
+
+- `coverage` and `represented` check the 255 entries and membership of every
+  input byte from 1 through 255. `totals` counts the five types of results.
+- `certified` and `exact_value` apply the proofs to any nonempty `BitFamily`
+  over a characteristic-zero field with the specified geometry. The three
+  exact values 0, 1 and 3/2 occur 27, 54 and 122 times. The other 52 rows
+  have lower bound 1 and upper label size 3 (40 cases) or 4 (12 cases).
+- `reject_rescaled` checks 510 negative controls. Scaling one matrix on
+  either side by 1/2 causes rejection in every case.
+
+Run `python examples/verify_binary.py` to recompute all baseline results and
+compare the 169 rows to the committed file. The previous 86 input identifiers
+are read from BinaryData.lean and checked to have open baseline intervals.
+To regenerate the second file use
+`python examples/verify_binary.py --write-lean lean/IntervalData.lean`.
+Keep the two sets synchronized when replacing a benchmark run.
+
+## Replaying another tensor
+
+Run `python examples/export_lean.py > W.lean` and
+`bash lean/check.sh W.lean`. Additional generated modules may be supplied
+as separate arguments. Only run Lean files from trusted sources.
+
+The Python function `lean_certificate(tensor, points, bounds)` emits typed
+sparse coordinates, diagonal labels and both lists of matrices. It first
+checks the original placement and both bounds. [Replay.lean](Replay.lean)
+proves that the finite enumeration reaches every output key, including
+zeros. [Scalars.lean](Scalars.lean) proves that pair arithmetic on rational
+coefficients commutes with evaluation in a characteristic-zero field.
+For Gaussian rationals the theorem takes an element $z$ satisfying $z^2=-1$.
+The real rational case uses $z=0$ with zero imaginary coefficients.
+
+The generated theorem `replay` recomputes both identities using
+`decide +kernel`. The theorem `bounds` applies to every compatible geometry,
+so the user-supplied coordinates are not embedded. A common diagonal label,
+or size one on both sides, also gives `exact_value`. Python's evaluation of
+arbitrary convex hulls is outside this proof. The default 256-entry export
+limit can be changed, but Lean evaluation can be expensive even below it.
+
 ## The statement
 
 Fix a nonzero tensor on a finite planar placement. Let a label of size
@@ -32,7 +102,7 @@ both directions and connects the witnesses to spectral values.
 
 ## Assumptions and scope
 
-The inputs include a nonempty family of functionals, restriction monotonicity
+The earlier theorems use a nonempty family of functionals, restriction monotonicity
 and the diagonal normalization from
 [Arithmetic tensor geometry, Theorem on planar spectral functionals](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex)
 (`thm:geometric-cost`). The real-valued family can be extended by zero at the
@@ -41,7 +111,7 @@ separately by the library using the paper's negative-infinity convention.
 For the paper's application, take the family of all compatible systems and
 supply the half-perimeter function for Δ.
 
-The proof does not construct those systems, prove the geometric normalization,
+The proof does not construct those systems, derive the shared-bit law,
 verify Python or SymPy, or assert that the search always closes the gap.
 The checker prints the axiom dependencies of the key theorems.
 

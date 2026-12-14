@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml/badge.svg)](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml)
 
-A Python library for spectral bounds on placed tensors, exact costs of shared indices and finite abelian codes, and finite two-error bounds. The optional PyTorch backend optimizes CP decompositions and local maps. Lean checks the refinement rules and selected certificates.
+A Python library for spectral bounds on placed tensors, exact costs of shared indices and finite abelian codes, and finite two-error bounds. The optional PyTorch backend optimizes CP decompositions and local maps. Lean checks spectral bounds, exported certificates and all 255 nonzero binary 2×2×2 inputs on a unit equilateral triangle.
 
 **同じランクを持つテンソルでも、添字をどこで共有するかによって幾何学的なコストは変わります。** このライブラリでは、OpenAI のプレプリント [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) の有限次元の例を再現し、点の配置や添字の次元を変えて試せます。独立した実験用実装です。
 
@@ -41,6 +41,57 @@ w(Y)=\sum_\nu\Delta(I_\nu)\log_2 d_\nu .
 $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
+
+## v0.5.0　Lean で基本定理と計算結果を検証する
+
+[Lean 4.19.0 の証明と再現手順](lean/README.md)を追加しました。正三角形の頂点に置いた非零の二値 $2\times2\times2$ テンソルについて、v0.3 と v0.4 の計算結果を全 255 件検証します。Lean のカーネルが上界・下界の局所写像を再計算し、入力番号 1〜255 の網羅性と件数もチェックします。
+
+| $\mathcal P_2(T)$ の検証結果 | 件数 |
+| --- | ---: |
+| $0$ | 27 |
+| $1$ | 54 |
+| $3/2$ | 122 |
+| $1 \leq \mathcal P_2(T) \leq (3/2)\log_2 3$ | 40 |
+| $1 \leq \mathcal P_2(T) \leq 3$ | 12 |
+
+**203 件に厳密値、52 件に上下界を与えています。** 区間の残る入力で、より狭い区間が存在するかどうかは未判定です。[全件の定理](lean/Census.lean)には、各入力の下界または上界の行列を誤って半分にした 510 通りをすべて棄却する検査もあります。
+
+### 基本定理と前提
+
+- [局所写像の合成](lean/Restriction.lean)では、疎表現と全成分の計算の一致、制限関係の反射律・推移律、相互変換可能なテンソルのスペクトル量の一致を証明します。
+- [対角テンソルの値](lean/Normalization.lean)では、同じ共有点集合で次元を切り詰める写像を構成し、任意の正整数 $q$ について $H(D_I(q))=\Delta(I)\log_2 q$ を導きます。
+- [正三角形の幾何](lean/Geometry.lean)では、座標から各辺の長さ 1、半周長 $3/2$ を導きます。
+
+スペクトル量の結論は、局所写像に対する単調性、共有する 1 ビットの値が $\Delta(I)$ であること、対角テンソルの冪に対する加法性を満たす汎関数の族が空でないことを前提とします。一般の平面配置でこの族を構成する原論文の証明、探索の完全性、Python 自体の形式検証は範囲外です。
+
+### 自分のテンソルを検証する
+
+リポジトリのルートで実行します。Lean と Lake 4.19.0 が必要です。初回は固定したバージョンの mathlib とコンパイル済み依存ファイルを取得します。
+
+```bash
+python examples/verify_binary.py
+python examples/export_lean.py > W.lean
+python examples/export_lean.py --complex > ComplexMatrix.lean
+bash lean/check.sh W.lean ComplexMatrix.lean
+```
+
+`lean_certificate` は Lean のソースを文字列で返します。`search_bounds` の結果や `optimize_bounds` の `.bounds` を指定できます。結果を省略すると既定の探索を実行します。
+
+```python
+from pathlib import Path
+from arithmetic_tensor_geometry import lean_certificate, search_bounds
+
+matrix = [[1, 2], [3, 4]]
+sites = [(0, 0), (3, 4)]
+bounds = search_bounds(matrix, sites)
+print(bounds.lower, bounds.upper)  # 5 5
+source = lean_certificate(matrix, sites, bounds)
+Path("MatrixResult.lean").write_text(source, encoding="utf-8")
+```
+
+`bash lean/check.sh MatrixResult.lean` で検証します。Python は出力前に点の配置と区間を再検査します。一般入力の Lean ファイルには係数・共有軸・次元・行列が入り、**配置に依存する $\Delta$ を変数として**上下界が証明されます。上の例で距離を 5 と評価するのは Python 側です。両端の対角添字が同じ場合と、両方の次元が 1 の場合には、等式の証明も出力します。
+
+対象は有理数・複素有理数成分の非零テンソルです。有限の浮動小数点数は格納値を使います。既定の出力上限は `max_entries=256` です。全出力座標を調べるため、サイズ、非零成分数、分数の桁数によっては Lean の計算上限に達する場合があります。
 
 ## v0.4.0　PyTorch で分解と局所線形写像を最適化する
 
