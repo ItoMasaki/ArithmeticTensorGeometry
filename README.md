@@ -1,5 +1,7 @@
 # Arithmetic Tensor Geometry
 
+[![Tests](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml/badge.svg)](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml)
+
 A Python library for planar shared-index tensors, exact cut ranks and finite two-error bounds. Includes an optional differentiable PyTorch backend.
 
 **同じランクを持つテンソルでも、添字をどこで共有するかによって幾何学的なコストは変わります。** このライブラリでは、OpenAI のプレプリント [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) の有限次元の例を再現し、点の配置や添字の次元を変えて試せます。独立した実験用実装です。
@@ -81,6 +83,13 @@ print(exact_rank(z_scaled))          # 1
 | `wire_lower_bound(m)` | $Z$ がワイヤ積に局所線形写像を適用した $m$ 項の和だと仮定し、その中の最大ワイヤコストの下界を計算 |
 
 $\epsilon=\lVert L\rVert_F/\lVert Y\rVert_F$ として、スペクトル量とワイヤの下界には $\log_2(1+3\epsilon)+b/(b+q)<1$ が必要です。条件を満たさない場合は `ValueError` を送出します。スペクトル量の下界が負になる場合、その評価から有用な正の下界は得られません。
+
+### 2×2 行列での検算
+
+[テスト](tests/test_bounds.py)では、$(b,q)=(1,1),(2,3),(4,4)$ のそれぞれについて、$G/2^q$ と $2^bL$ の 8 成分を独立に $-1,0,1$ から選びます。合計 $3\times 3^8=19{,}683$ 通りです。
+
+- 全ケースで行列式から求めたランクとランク下界を比較します。134 通りでランクが 2 から 1 に下がります。
+- スペクトル下界の適用条件を満たす 6,723 通りでは、距離 1 の 2 点で成り立つ $\mathcal P_2(Z)=\log_2\mathrm{rank}(Z)$ とも照合します。
 
 ## PyTorch で配置を最適化する
 

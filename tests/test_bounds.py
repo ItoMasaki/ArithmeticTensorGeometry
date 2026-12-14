@@ -1,3 +1,4 @@
+import itertools
 import math
 import unittest
 
@@ -26,6 +27,27 @@ class TwoErrorTests(unittest.TestCase):
             self.assertLessEqual(bound.rank_lower_bound([0]), 1)
             if k == 4:
                 self.assertAlmostEqual(bound.rank_lower_bound([0]), 0.9824649356473649)
+
+    def test_two_by_two_error_grid(self):
+        # Check the bounds independently using determinants. For a unit wire,
+        # the spectral value of a nonzero matrix is log2 of its rank.
+        grid = [np.array(v).reshape(2, 2) for v in itertools.product((-1, 0, 1), repeat=4)]
+        identity = np.eye(2, dtype=int)
+        rank_drops = spectral_checks = 0
+        for b, q in ((1, 1), (2, 3), (4, 4)):
+            for high, low in itertools.product(grid, repeat=2):
+                g = high * (1 << q)
+                z = (identity - g) * (1 << b) - low
+                bound = TwoErrorBound.from_scaled(WIRE, z, g, b=b, q=q)
+                det = int(z[0, 0] * z[1, 1] - z[0, 1] * z[1, 0])
+                rank = 2 if det else int(z.any())
+                self.assertLessEqual(bound.rank_lower_bound([0]), rank + 1e-12)
+                rank_drops += rank < 2
+                if bound.alpha + bound.beta < 1:
+                    self.assertLessEqual(bound.spectral_lower_bound(), math.log2(rank) + 1e-12)
+                    spectral_checks += 1
+        self.assertEqual(rank_drops, 134)
+        self.assertEqual(spectral_checks, 6723)
 
     def test_modular_congruence_without_norm_error(self):
         y = TRIPLE.power(2)
