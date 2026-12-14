@@ -299,3 +299,77 @@ matrix. For an eight-tile box with three ports, they freeze a seeded
 relabeling for each modulus (2 and 3) and exhaust the inputs of each
 independent degree layer. All six strict orders are compared with direct
 parity enumeration, including the signs, across 46,824 layer sweeps.
+
+## Boundary flux (v0.6.3)
+
+The reference is the [boundary flux lemma and proof](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1606-L1849).
+Use `bash lean/check.sh` for the Lean modules and
+`python -m unittest discover -s tests -p test_flux.py -v` for independent
+planar tests. The Python tests require the installed package.
+
+### Geometry and limits
+
+[ContinuousFlux](ContinuousFlux.lean) integrates the directional identity
+for arbitrary centered measures with integrable projections. This covers
+one or many independent labels. The choice of maximizing input only
+needs to maximize almost everywhere. The resulting integral is expressed
+in terms of the supplied measure. The Gaussian normalization identifying
+this with the paper's width is outside the proof.
+
+[FluxCapacity](FluxCapacity.lean) derives the common bit count from
+bijective support projections. It proves that grouping legs by terminal
+and chamber membership preserves the directional sum and total bits.
+[FluxPoles](FluxPoles.lean) constructs signed sums of normals with a
+unique maximizer off the walls and a common dilation above the terminal
+scores. [FluxLimit](FluxLimit.lean) compares the original projections
+H v + x to the union with the outer readers at (H+1) v. The support
+function increment stabilizes pointwise almost everywhere. Its absolute
+value is bounded by the absolute peak plus the absolute terminal score,
+independently of H. Dominated convergence gives the integral limit.
+
+[BoundaryFlux](BoundaryFlux.lean) uses the constant capacity to identify
+the limiting total increment with the pole width times that capacity
+minus the original flux. For any δ > 0 a single H works for every vector
+of nonnegative leg weights with absolute error at most δ times the total
+bits. This ordering lets the boundary scale tend to infinity afterwards.
+
+### Algebraic ingredients
+
+- [FluxExterior](FluxExterior.lean) proves the signed exterior
+  anticommutator and the adjacent-degree binomial ratio bounds.
+- [FluxInterpolation](FluxInterpolation.lean) proves the finite
+  endpoint selection and overhead estimates for a joint probability law.
+- [FluxCopy](FluxCopy.lean) proves that the three integer tests enforce
+  copying and return a free diagonal on consistent inputs.
+  [FluxVandermonde](FluxVandermonde.lean) factors each bounded integer
+  zero test into a sum of products using an inverse Vandermonde matrix.
+- [FluxDecode](FluxDecode.lean) decodes a signed support to an exact
+  diagonal. The integer map preserves divisibility and denominator
+  clearing, and amplifies the maximum error by at most the ambient
+  input cardinality. The final lemma applies it to the lattice code.
+
+### What remains conditional
+
+The main statement `ATG.Flux.Geometry.boundary_flux_of_projection`
+proves that the positive part of the flux deficit is little-o of the
+scale, including for a growing subsequence. Its `Preparation` argument
+requires an adjusted midpoint budget, a copying budget, and a converse
+for high-precision outer diagonals. [FluxAssembly](FluxAssembly.lean)
+reduces copying to one leg group at a time using actual width differences.
+Its `modular_from_boxes` also requires a family of boxes with a mesh lower
+estimate and retained-profile upper estimate for every cutoff and slack.
+These structures expose assumptions. The existence of all these data
+for an arbitrary approximant is open here. The algebraic lemmas do not
+yet construct the iterated spectral preparations, or establish the
+high-precision diagonal theorem from existence of a modular flat.
+
+### Independent two-terminal result
+
+[FluxRank](FluxRank.lean) uses the explicit real matrix cost D log₂ rank.
+For the order-r identity and grid error of modulus 2^q with q ≥ 2,
+`finite_rank_flux` bounds the positive deficit by 2D log₂(2+b)
+when the squared residual is at most r/16 and 2^b clears denominators.
+`line_flux` makes this loss sublinear under log r = O(N),
+log(2+b) = o(N) and entrywise errors eventually bounded by exp(−cN)
+for every c > 0. No preparation premise is needed. The separate
+`no_grid` theorem gives full real rank at error at most 1/(2r).

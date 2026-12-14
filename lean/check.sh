@@ -13,10 +13,13 @@ for path in "$@"; do
 done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
-if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
+if [[ ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/DominatedConvergence.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Vandermonde.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
+    Mathlib/MeasureTheory/Integral/DominatedConvergence.lean Mathlib/LinearAlgebra/Vandermonde.lean \
     Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.lean \
     Mathlib/LinearAlgebra/Matrix/PosDef.lean Mathlib/Data/Real/StarOrdered.lean \
     Mathlib/Data/Matrix/Rank.lean Mathlib/LinearAlgebra/Dimension/StrongRankCondition.lean \
@@ -32,7 +35,9 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          Dyadic Frobenius RobustRank ErrorReplay ErrorSpectrum
          Modular TwoSite Truncation Probes
          SignedPermutation Propagation Discard Network
-         BoundarySweep Lattice Chambers Directional)
+         BoundarySweep Lattice Chambers Directional
+         FluxCapacity FluxPoles FluxExterior FluxInterpolation FluxCopy FluxVandermonde
+         FluxDecode ContinuousFlux FluxLimit BoundaryFlux FluxAssembly FluxRank)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
