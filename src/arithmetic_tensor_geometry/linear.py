@@ -2,13 +2,14 @@
 
 from collections.abc import Iterable
 from math import prod
+from numbers import Integral
 
 import numpy as np
 from numpy.typing import ArrayLike
 
 
 def _is_integer(value: object) -> bool:
-    return isinstance(value, (int, np.integer)) and not isinstance(
+    return isinstance(value, Integral) and not isinstance(
         value, (bool, np.timedelta64)
     )
 

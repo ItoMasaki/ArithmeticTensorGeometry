@@ -3,16 +3,15 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from math import cos, fsum, log2, pi, prod, sin
-from numbers import Integral
 
 import numpy as np
 
 from .geometry import Point, half_perimeter, normalize_points
-from .linear import _cut
+from .linear import _cut, _is_integer
 
 
 def _integer(value, name: str, minimum: int = 1) -> int:
-    if isinstance(value, bool) or not isinstance(value, Integral) or value < minimum:
+    if not _is_integer(value) or value < minimum:
         raise ValueError(f"{name} must be an integer >= {minimum}")
     return int(value)
 
@@ -32,24 +31,16 @@ class SharedIndex:
         object.__setattr__(self, "dimension", _integer(self.dimension, "dimension"))
 
 
-@dataclass(frozen=True)
-class SharedProduct:
-    """A product Y with one grouped axis per point, in placement order."""
+class _GroupedProduct:
+    """Basis layout shared by numeric and symbolic placements."""
 
-    points: tuple[Point, ...]
-    indices: tuple[SharedIndex, ...]
-
-    def __post_init__(self):
-        points = normalize_points(self.points)
-        if len(set(points)) != len(points):
-            raise ValueError("use one site per distinct point, grouping all its labels")
+    def _validate_indices(self):
         indices = tuple(self.indices)
         for index in indices:
             if not isinstance(index, SharedIndex):
                 raise TypeError("expected SharedIndex objects")
-            if index.sites[-1] >= len(points):
+            if index.sites[-1] >= len(self.points):
                 raise ValueError("site is outside the placement")
-        object.__setattr__(self, "points", points)
         object.__setattr__(self, "indices", indices)
 
     @property
@@ -65,14 +56,6 @@ class SharedProduct:
         """Every assignment of labels gives a different entry equal to one."""
         return prod(index.dimension for index in self.indices)
 
-    def cost(self) -> float:
-        """Planar cost w(Y), in bits times the chosen unit of length."""
-        return fsum(
-            half_perimeter(self.points[i] for i in index.sites) * log2(index.dimension)
-            for index in self.indices
-            if index.dimension > 1
-        )
-
     def cut_rank(self, left: Iterable[int]) -> int:
         """Exact matrix rank across a nontrivial cut, without materialization."""
         side = set(_cut(left, len(self.points)))
@@ -84,15 +67,15 @@ class SharedProduct:
 
     def __mul__(self, other):
         """Tensor product with local factors grouped in left-to-right order."""
-        if not isinstance(other, SharedProduct):
+        if type(other) is not type(self):
             return NotImplemented
         if self.points != other.points:
             raise ValueError("products require the same ordered placement")
-        return SharedProduct(self.points, self.indices + other.indices)
+        return type(self)(self.points, self.indices + other.indices)
 
-    def power(self, n: int) -> "SharedProduct":
+    def power(self, n: int):
         """Grouped tensor power. The zeroth power has all local dimensions one."""
-        return SharedProduct(self.points, self.indices * _integer(n, "n", 0))
+        return type(self)(self.points, self.indices * _integer(n, "n", 0))
 
     def dense(self, *, max_entries: int = 1_000_000) -> np.ndarray:
         """Materialize a small int64 tensor. The last incident label varies fastest."""
@@ -113,6 +96,29 @@ class SharedProduct:
                 coords[site] += digit
         out[tuple(coords)] = 1
         return out
+
+
+@dataclass(frozen=True)
+class SharedProduct(_GroupedProduct):
+    """A product Y with one grouped axis per point, in placement order."""
+
+    points: tuple[Point, ...]
+    indices: tuple[SharedIndex, ...]
+
+    def __post_init__(self):
+        points = normalize_points(self.points)
+        if len(set(points)) != len(points):
+            raise ValueError("use one site per distinct point, grouping all its labels")
+        object.__setattr__(self, "points", points)
+        self._validate_indices()
+
+    def cost(self) -> float:
+        """Planar cost w(Y), in bits times the chosen unit of length."""
+        return fsum(
+            half_perimeter(self.points[i] for i in index.sites) * log2(index.dimension)
+            for index in self.indices
+            if index.dimension > 1
+        )
 
     def projected_cost(self, directions: int = 1024) -> float:
         """Estimate w by integrating log cut ranks over lines via midpoint quadrature.

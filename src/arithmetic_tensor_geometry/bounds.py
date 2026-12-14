@@ -10,6 +10,23 @@ from .linear import _integers
 from .product import SharedProduct, _integer
 
 
+def _scaled_error_squared(target, z_scaled, g, b, q, max_entries) -> tuple[int, int]:
+    """Validate integer data and return the numerator and denominator of epsilon**2."""
+    y = target.dense(max_entries=max_entries)
+    z, high = _integers(z_scaled), _integers(g)
+    if z.shape != y.shape or high.shape != y.shape:
+        raise ValueError("both arrays must match the grouped target shape")
+    modulus = 1 << q
+    if any(v % modulus for v in high.flat):
+        raise ValueError("G must be divisible entrywise by 2**q")
+    residual = (y.astype(object) - high) * (1 << b) - z
+    squared = sum(x * x for x in residual.flat)
+    total = target.nnz << (2 * b)
+    if squared >= total:
+        raise ValueError("relative Frobenius error must be less than one")
+    return squared, total
+
+
 @dataclass(frozen=True)
 class TwoErrorBound:
     """Parameters for the paper's finite bounds.
@@ -48,18 +65,7 @@ class TwoErrorBound:
         Python integers allow large G and Z to cancel exactly.
         """
         b, q = _integer(b, "b", 0), _integer(q, "q")
-        y = target.dense(max_entries=max_entries)
-        z, high = _integers(z_scaled), _integers(g)
-        if z.shape != y.shape or high.shape != y.shape:
-            raise ValueError("both arrays must match the grouped target shape")
-        modulus = 1 << q
-        if any(v % modulus for v in high.flat):
-            raise ValueError("G must be divisible entrywise by 2**q")
-        residual = (y.astype(object) - high) * (1 << b) - z
-        squared = sum(x * x for x in residual.flat)
-        total = target.nnz << (2 * b)
-        if squared >= total:
-            raise ValueError("relative Frobenius error must be less than one")
+        squared, total = _scaled_error_squared(target, z_scaled, g, b, q, max_entries)
         # Scale by an even binary exponent to avoid underflow when squaring.
         shift = (total.bit_length() - squared.bit_length()) // 2 if squared else 0
         eps = ldexp(sqrt((squared << (2 * shift)) / total), -shift)

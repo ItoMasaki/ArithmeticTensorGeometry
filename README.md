@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml/badge.svg)](https://github.com/ItoMasaki/ArithmeticTensorGeometry/actions/workflows/tests.yml)
 
-A Python library for planar shared-index tensors, exact cut ranks and finite two-error bounds. Includes an optional differentiable PyTorch backend.
+A Python library for exact planar costs of shared indices and finite abelian codes, cut ranks and finite two-error bounds. Includes an optional differentiable PyTorch backend.
 
 **同じランクを持つテンソルでも、添字をどこで共有するかによって幾何学的なコストは変わります。** このライブラリでは、OpenAI のプレプリント [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) の有限次元の例を再現し、点の配置や添字の次元を変えて試せます。独立した実験用実装です。
 
@@ -41,6 +41,90 @@ w(Y)=\sum_\nu\Delta(I_\nu)\log_2 d_\nu .
 $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
+
+## v0.2.0 で追加した厳密計算
+
+[動作例](examples/exact.py)は `python examples/exact.py` で実行できます。SymPy は標準の依存関係に含まれます。従来の `SharedProduct` と `TwoErrorBound` は引き続き浮動小数点で計算します。
+
+### 1. 正三角形の一辺を変数のまま扱う
+
+```python
+import sympy as sp
+from arithmetic_tensor_geometry import ExactSharedProduct, SharedIndex, evaluate
+
+a = sp.Symbol("a", positive=True)
+y = ExactSharedProduct(
+    [(0, 0), (a, 0), (a / 2, sp.sqrt(3) * a / 2)],
+    [SharedIndex((0, 1, 2), 2)],
+)
+w = y.cost_exact()
+print(w)                               # 3*a/2
+print(y.projected_cost_exact())        # 3*a/2
+print(sp.diff(w, a))                   # 3/2
+print(evaluate(w.subs(a, sp.sqrt(2)), digits=80))
+```
+
+`cost_exact()` は凸包の半周長、`projected_cost_exact()` は分割ランクの積分から同じ値を導きます。`convex_hull_exact`、`half_perimeter_exact`、`diameter_exact` は座標だけでも使えます。
+
+- 整数、`Fraction`、`Decimal`、`sp.Rational`、`sp.sqrt` などを利用できます。小数の 0.1 を厳密に指定するには `Decimal("0.1")` または `sp.Rational(1, 10)` を使ってください。`float` は格納済みの二進数を有理数に変換します。
+- 変数を使う場合は、点の順序や向きを判定できる仮定を指定してください。順序が決まらないときは `ValueError` を返します。代入する値も仮定を満たす必要があります。
+- `evaluate(expr, digits=80)` は式を指定した有効桁数で数値化します。自由変数には先に値を代入します。数値評価の結果は丸めを含みます。厳密な等式を確認するには、厳密式同士の差を `sp.simplify` などで簡約してください。
+
+### 2. 有限アーベル群の符号テンソル
+
+正方形の 4 頂点で、3 を法として $(x,y,x+y,x-y)$ を共有します。2 つの生成元の線形結合で 9 個の符号語が得られます。どの 2 成分からも $(x,y)$ を復元できます。
+
+```python
+from arithmetic_tensor_geometry import AbelianCode
+
+code = AbelianCode(
+    [(0, 0), (1, 0), (1, 1), (0, 1)],
+    moduli=[3, 3, 3, 3],
+    generators=[(1, 0, 1, 1), (0, 1, 1, -1)],
+)
+print(code.shape, code.nnz)            # (3, 3, 3, 3) 9
+print(code.projection_size([0, 1]))   # 9
+print(code.cut_rank([0]))             # 3
+print(code.cut_rank([0, 1]))          # 9
+print(code.cost_exact())              # 2*sqrt(2)*log(3)/log(2)
+print(code.cost(digits=80))           # 4.482950928745271...
+```
+
+各点の群は巡回群の直積で指定します。たとえば `moduli=[2, (3, 2)]` は、第 1 点に $\mathbb Z/2$、第 2 点に $\mathbb Z/3\times\mathbb Z/2$ を置き、生成元を 3 成分の整数列で与えます。`offset=(0, 1, 0)` を渡すとアフィン剰余類を扱えます。平行移動では分割ランクもコストも変わりません。`AbelianCode.from_shared_product(y)` で共有添字の積も同じ基底の符号に変換できます。
+
+部分群 $C$ を指定すると、原論文の付録 A に従って次の式で分割ランクを求めます。
+
+$$
+r_C(S)=\frac{|\pi_S C|\,|\pi_{S^c} C|}{|C|}.
+$$
+
+各射影の位数は、法を表す対角行列と生成元の列から作った格子のエルミート標準形を使って計算します。`cut_rank()` と `cost_exact()` は符号語を列挙せず、`dense()` だけが配列を作ります。
+
+平面では、ガウス積分を半回転分の方向積分に変換できます。方向 $u=(\cos\theta,\sin\theta)$ への射影を $t_1\le \cdots\le t_n$ とし、先頭 $i$ 点の集合を $S_i$ とおきます。
+
+$$
+\mathcal P_2(T_C)=\frac12\int_{-\pi/2}^{\pi/2}
+\sum_{i=1}^{n-1}(t_{i+1}-t_i)\log_2 r_C(S_i)\,d\theta .
+$$
+
+点の投影順が変わる角度で区間を分け、各区間で $(\sin\theta,-\cos\theta)$ を使って解析的に積分します。[独立検算](tests/test_gaussian.py)では、小さな配列から特異値分解でランクを求め、32,768 方向で数値積分した結果と照合します。この公式の適用範囲は共有添字の積と有限アーベル群の符号・剰余類です。
+
+### 3. 浮動小数点の範囲を超える誤差
+
+```python
+from arithmetic_tensor_geometry import ExactSharedProduct, ExactTwoErrorBound, SharedIndex, evaluate
+
+wire = ExactSharedProduct([(0, 0), (1, 0)], [SharedIndex((0, 1), 2)])
+d = 1 << 1200
+bound = ExactTwoErrorBound.from_scaled(
+    wire, [[d, -d*d], [-1, d]], [[0, d], [0, 0]], b=1200, q=1200,
+)
+print(evaluate(bound.epsilon, 40))       # 4.1066737802...e-362
+print(evaluate(bound.alpha, 40))         # 1.7774033691...e-361
+print(evaluate(bound.rank_lower_bound([0]), 40))
+```
+
+`ExactTwoErrorBound` は `ExactSharedProduct` に対して、後述の `TwoErrorBound` と同じ下界を記号式で返します。この例では $\epsilon=1/(2^{1200}\sqrt{2})$ です。差が小さい場合に備えて、`evaluate` は入力に含まれる整数の大きさに応じて作業精度を上げます。数値化は区間演算による誤差保証や形式証明を伴いません。
 
 ## ランクだけでは区別できない例
 
@@ -119,7 +203,7 @@ print(xy.grad)
 - `cost()`、`cut_rank(left)` は添字の記述から計算します。`dense()` は要素数が既定で 100 万を超えると停止します。各軸では後に指定した添字ほど速く変わります。
 - `flatten(tensor, left)` は左側の軸を行、残りを列にまとめます。`exact_rank(matrix)` は小規模な整数行列に対して有理数体上のランクを返します。一般の CP ランクは扱いません。
 - `restrict(tensor, maps)` は各軸に 1 枚ずつ、形状 `(出力次元, 入力次元)` の行列を作用させます。NumPy と PyTorch の両方で利用できます。
-- 距離、対数、ノルム比、下界の数値評価には浮動小数点を使用します。境界に近い値を厳密な証明として扱うことはできません。一般のテンソルに対する $\mathcal P_2$ の厳密計算、漸近定理の証明、数体上の比較定理は対象外です。
+- 厳密な記号式を返す API と、浮動小数点で値を返す API を区別してください。一般のテンソルに対する $\mathcal P_2$ の厳密計算、漸近定理の証明、数体上の比較定理は対象外です。
 
 ## 参照箇所
 
@@ -128,3 +212,4 @@ OpenAI, [*Arithmetic tensor geometry* (December 11, 2026)](https://github.com/op
 - `thm:geometric-cost`、`cor:no-saving` — 平面上のコストと 1 コピー当たりの下界
 - `thm:robust-cut-rank` — 2 種類の誤差がある場合の行列ランク
 - `modular:thm:modular-hyper` — エントロピーを使った下界の 2 進・平面の場合
+- 付録 A `thm:code-cut` — 有限アーベル群の符号とそのアフィン剰余類に対するガウス切断公式
