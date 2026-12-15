@@ -1133,3 +1133,128 @@ by 2^(Lb). The construction is existential and need not be efficient.
 
 [Exact tests](../tests/test_tail_precision.py) check nonzero discards,
 the recurrence, the precision boundary and signed dense residues.
+
+## Geometric evaluations (v0.7.0)
+
+The new theorems are in `ATG.Geo`. They address the geometry behind
+[Euclidean flats and the Hilbert-space corollary](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1279-L1329)
+on a fixed finite set of sites. The tensor order here is the dyadic
+`ModOrder.Rel`. The geometric evaluation below is monotone for this
+order. Its spectral product and direct-sum laws on arbitrary tensors,
+compatibility under changing the site set, and the paper's general
+modular spectral flat existence theorem remain open in this development.
+
+### From cuts to width
+
+For a cut $L$, let $c_L(S)$ equal one when $S$ meets both sides and
+zero otherwise. [GeoCompare](GeoCompare.lean) compares an identity
+minor on one side of the modular order with a height-zero block
+factorization on the other. It uses powers and both error terms.
+[GeoCapacity](GeoCapacity.lean) minimizes the number of such blocks
+over all dominating tensors. This minimum exists and is monotone.
+Write $P_L(X)$ for its base-two logarithm, clamping the count to at
+least one. [GeoPrice](GeoPrice.lean) proves, for proper cuts,
+
+$$
+P_L(\mathrm{target}(S,t))=\sum_i t_i c_L(S_i),\qquad
+P_L(\mathrm{supply}(S,x,k))=k+\log_2\sum_i 2^{x_i c_L(S_i)}.
+$$
+
+Here the target is a product of shared binary labels. The supply
+is a direct sum with a global branch tag and $k$ additional selector
+bits. Repeated supports are allowed. [GeoFlat](GeoFlat.lean) uses
+one cut and a positive multiplier to construct a `Precision.Flat`.
+[GeoBound](GeoBound.lean) specializes the ordinary and mixed-error
+lower bounds to labels crossing a common cut.
+
+[GeoLine](GeoLine.lean) decomposes each projected diameter into gaps,
+including ties. Integration gives one system of nonnegative cut weights
+$w_L$ that works for every nonempty subset at once. [GeoNormal](GeoNormal.lean)
+constructs the standard Gaussian measure by density and computes the
+law of each scalar projection via its characteristic function.
+[GeoGaussian](GeoGaussian.lean) supplies the absolute first moment.
+By symmetry the expected range is twice the expected maximum, giving
+
+$$
+W_p(S)=\sqrt{2\pi}\,\mathbb E\max_{i\in S}\langle G,p_i\rangle
+      =\sum_L w_L c_L(S).
+$$
+
+[GeoGeometry](GeoGeometry.lean) proves the pair and triple formulas.
+[GeoHull](GeoHull.lean) proves monotonicity under convex hull inclusion
+in finite dimensions. [GeoIsometry](GeoIsometry.lean) shows independence
+of the finite-dimensional realization. [GeoHilbert](GeoHilbert.lean)
+works in the finite span of an arbitrary placement, so the ambient real
+inner product space may even be infinite dimensional.
+[GeoSpan](GeoSpan.lean) handles two placements in a common span.
+
+### An invariant evaluation for every based dyadic tensor
+
+[GeoEnvelope](GeoEnvelope.lean) takes a supremum over all finite
+families of nonempty supports and natural bit counts on the fixed sites,
+
+$$
+H_X(p)=\sup\left(\{0\}\cup\left\{
+\sum_i t_i W_p(S_i)\mid \mathrm{target}(S,t)\le X\right\}\right).
+$$
+
+The weighted cut value $\sum_L w_L P_L(X)$ bounds all claims and is
+exact on targets. Thus $H$ is finite and also exact on targets.
+[GeoMain](GeoMain.lean) proves minimality among nonnegative monotone
+evaluations with these prescribed values. [GeoInvariant](GeoInvariant.lean)
+proves distance invariance across spaces, translation invariance,
+joint convexity, nonnegative homogeneity and the binary wire formula.
+The three-site shared bit costs half the perimeter, even at degenerate
+placements. [GeoTransport](GeoTransport.lean) gives the stability bound
+
+$$
+|H_X(p)-H_X(q)|\le\sum_i P_{\{i\}}(X)\,\mathrm{dist}(p_i,q_i).
+$$
+
+The weighted cut value separately has the exact selector increment
+$kW_p(\mathrm{univ})$ by [GeoWeighted](GeoWeighted.lean). This selector
+statement concerns the cut value. We do not assume it for the supremum.
+
+### What is needed for the arithmetic lower bound
+
+Fix a nonempty label family and set $W_i=W_p(S_i)$ and
+$\delta=W_p(\mathrm{univ})>0$. The prescribed prices at scale $\delta$ are
+
+$$
+T(t)=\sum_i t_i W_i,\qquad
+R(x,k)=\delta\log_2\left(\sum_i 2^{x_i W_i/\delta}\right)+k\delta.
+$$
+
+[hilbert_flat_iff](GeoMain.lean) proves existence of a `Precision.Flat`
+at this scale exactly when both implications hold for every choice of
+natural parameters.
+
+1. `TargetTest` requires $T(t)\le R(x,k)$ whenever
+   $\mathrm{target}(S,t)\le\mathrm{supply}(S,x,k)$.
+2. `SupplyTest` requires $R(x,k)\le R(y,j)$ whenever
+   $\mathrm{supply}(S,x,k)\le\mathrm{supply}(S,y,j)$.
+
+[GeoExtension](GeoExtension.lean) constructs the extension by taking
+the infimum of the cut value and all dominating supply prices.
+[GeoJensen](GeoJensen.lean) proves that the weighted cut value on a
+supply is **at least** $R(x,k)$. An upper estimate by this cut value
+therefore does not suffice for the first test.
+[GeoMismatch](GeoMismatch.lean) rules out the unmodified sum of the
+two unit cut prices on the line $0,1,2$ for the adjacent pairs. With
+$k=0$ the zero-bit case forces scale 2, while two bits on each branch
+give $2\log_2 5>4=R((2,2),0)$. This excludes that evaluation at every
+scale and leaves other evaluations possible.
+
+[hilbert_extreme](GeoMain.lean) constructs a flat if each width is
+either zero or $\delta$. When every width equals $\delta$,
+`full_width_bound` gives the mixed-error lower bound without a flat
+hypothesis. It retains nontrivial sites, `Active`, even radix at least
+two, the stated dimension growth, ordinary spectral bound and rated
+noise assumptions. For general positive widths [GeoTransfer](GeoTransfer.lean)
+derives the same form of bound from `TargetTest` and those inputs alone,
+via [high_precision_of_tests](PrecisionBound.lean). Establishing that
+test in general remains a separate problem.
+
+[Independent tests](../tests/test_geometry_cuts.py) use integer elimination
+on small cut matrices, check the line formula for tied coordinates,
+and compare the two branch prices above with a selector bit.

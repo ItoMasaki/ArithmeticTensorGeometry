@@ -14,6 +14,10 @@ done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
 if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Probability/Distributions/Gaussian.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Measure/Haar/InnerProductSpace.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/InnerProductSpace/Projection.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/Bochner/Set.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Basis/VectorSpace.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Order/Zorn.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Compactness/Compact.olean ||
@@ -33,7 +37,11 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/NegMulLog.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
-  lake exe cache get Mathlib/Analysis/RCLike/Basic.lean Mathlib/Analysis/SpecificLimits/Normed.lean \
+  lake exe cache get Mathlib/Probability/Distributions/Gaussian.lean \
+    Mathlib/MeasureTheory/Measure/Haar/InnerProductSpace.lean \
+    Mathlib/Analysis/InnerProductSpace/Projection.lean \
+    Mathlib/MeasureTheory/Integral/Bochner/Set.lean \
+    Mathlib/Analysis/RCLike/Basic.lean Mathlib/Analysis/SpecificLimits/Normed.lean \
     Mathlib/LinearAlgebra/Basis/VectorSpace.lean \
     Mathlib/Order/Zorn.lean \
     Mathlib/Topology/Compactness/Compact.lean \
@@ -106,7 +114,14 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          LiftTailPay LiftTailStep LiftTailRec LiftTailError
          LiftTailRows LiftTailUniform LiftTailPack LiftTailWide
          LiftTailDepth LiftTailMain LiftTailNoise LiftTailExpansion
-         LiftTailDigits LiftTailBound LiftTailSpectrum)
+         LiftTailDigits LiftTailBound LiftTailSpectrum
+         GeoCut GeoPower GeoDense GeoLabels GeoSupply
+         GeoFactor GeoCompare GeoCapacity GeoPrice GeoFlat
+         GeoBound GeoDiversity GeoLine GeoWeighted GeoExtreme
+         GeoIntegrate GeoMean GeoRadial GeoEuclidean GeoGaussian
+         GeoNormal GeoConvex GeoGeometry GeoIsometry GeoHull
+         GeoHilbert GeoSpan GeoEnvelope GeoInvariant GeoTransport
+         GeoJensen GeoExtension GeoTransfer GeoMismatch GeoMain)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
