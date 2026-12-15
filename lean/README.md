@@ -1694,7 +1694,7 @@ widths on nonempty supports, including coincident sites. Its `three_bound`
 specializes [high_precision](GeoTransfer.lean) under the same activity,
 positive-width, spectral, growth and noise assumptions. At positive total
 width `three_flat_iff_supply` reduces the existence of a prescribed-scale
-`Flat` to `SupplyTest`. The latter remains open for general three-site menus.
+`Flat` to `SupplyTest`. The supply test is proved in [v0.7.6](GeoThreeSupply.lean).
 On four sites a two-against-two cut need not agree with any singleton.
 
 [GeoThreeExample](GeoThreeExample.lean) recovers the v0.7.4 obstruction
@@ -1706,3 +1706,78 @@ widths $(3,3,2)$ and total width four. Here $Q=8+4\log_2 192<40=A$,
 so `menu_obstruction` rules out the modular comparison.
 [Exact tests](../tests/test_three_target.py) check the word estimates,
 the need for varying directions and the degenerate cases.
+
+## Three-site supply test (v0.7.6)
+
+[GeoThreeSupply](GeoThreeSupply.lean) proves `three_supply P S small`
+for every cut system on at most three sites. Its cross-family form
+`three_supply_quote` allows distinct finite nonempty branch families,
+including empty, private, repeated and zero-width supports. Write
+$Q_L=P.\mathrm{quoteSupply}(T,t,j)$ and $Q_R=P.\mathrm{quoteSupply}(S,x,k)$.
+Then
+
+$$
+\operatorname{supply}(T,t,j)\le\operatorname{supply}(S,x,k)
+\quad\Longrightarrow\quad Q_L\le Q_R.
+$$
+
+At total width $\delta=0$ every support has width zero and both quotes
+vanish. For $\delta>0$ put $L=2^{Q_L/\delta}$ and $R=2^{Q_R/\delta}$.
+The proof of `singleton_supply_quote` works whenever every positive
+cut has the same crossings as some singleton, including on larger sets.
+
+### Extracting the selector without increasing the histogram degree
+
+Let $A$ be the left branch type, $p=|A|$ and $n$ the left power.
+[GeoDominantMenu](GeoDominantMenu.lean) applies `dominant` with zero
+selector bits. There are at most $(n+1)^p$ branch histograms. Choose a
+class of maximal total weight and let $2^d$ be the largest power of
+two at most its size. [GeoSelectorTag](GeoSelectorTag.lean) pairs the
+selected words with **all** sequences of selector values, producing
+a shared tag of $jn+d$ bits. Reordering branch data still uses the
+same permutation at every site for a given tag. The degree of the
+polynomial loss drops from $2^j p$ for joint histograms to $p$.
+
+For the representative word $w$ the load of the extracted product obeys
+
+$$
+jn+d+\sum_{r=1}^n t_{w_r}\le Hn,\qquad H=j+p+\sum_a t_a .
+$$
+
+### Finite and asymptotic bounds
+
+[GeoSiteSelect](GeoSiteSelect.lean) reads the selected rows of the
+local maps directly. This preserves their coefficient height $K$ and
+the original mixed accuracy $q$. Apply `site_finite_price` at demand
+power one to this growing product. For right power $m$, copy set $J$
+and each powered right axis of size at most $2^b$,
+[`Cuts.site_supply_price`](GeoThreeSupply.lean) gives
+
+$$
+L^n\le 2(n+1)^p\big(2(K+b)+Hn+1\big)|J|R^m
+\quad\text{if}\quad |V|Hn<q .
+$$
+
+The powers may differ. For `Rel` set $m=n$ and request precision
+multiplier $|V|H+1$ before the height rate is supplied. The height
+and the axis budget then grow at most linearly. [growth_poly](GeoGrowth.lean)
+absorbs the polynomial factor and the subexponential copy count.
+Monotonicity of the exponential gives the price inequality.
+
+### Placements and examples
+
+[GeoSupplyPlacement](GeoSupplyPlacement.lean) proves the comparison
+for Hilbert widths on nonempty supports, allowing coincident points.
+For each fixed family, `three_flat_exists` and `three_hilbert_flat_exists`
+give a prescribed-scale Flat. At positive width this follows from
+`three_flat_iff_supply`. At zero width the constant zero map suffices.
+A single evaluation working simultaneously for all families on a
+fixed three-site placement is a further construction.
+
+[GeoSupplyExample](GeoSupplyExample.lean) compares two supplies on the
+same three edges. With left bits $(4,4,4)$ and selector ten, right bits
+$(16,16,24)$ and selector zero, every line and the unit equilateral
+triangle pass. Widths $(3,3,2)$ give $L=20480>12288=R$, so
+`supply_obstruction` rules out the modular comparison.
+[Independent tests](../tests/test_three_supply.py) check the tagged
+extraction, the cost estimates and this gap using exact arithmetic.

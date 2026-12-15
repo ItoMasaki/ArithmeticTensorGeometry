@@ -11,6 +11,11 @@ open ATG.ModOrder ATG.Precision Finset Filter Real
 
 variable {ι I A : Type} [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] in
+theorem Cuts.width_of_zero_total {P : Cuts ι} (zero : width P.w univ = 0)
+    (s : Finset ι) : width P.w s = 0 :=
+  le_antisymm ((width_mono _ P.nn (subset_univ s)).trans_eq zero) (width_nonneg _ P.nn s)
+
 theorem three_singleton_cuts (P : Cuts ι) (small : Fintype.card ι ≤ 3) :
     P.SingletonCuts := by
   intro L pos
@@ -35,10 +40,7 @@ by the comparison. At zero scale every support has width zero. -/
 theorem singleton_quote (single : P.SingletonCuts) (rel : target T t ≤ supply S x k) :
     ∑ a, (t a : ℝ) * width P.w (T a) ≤ P.quoteSupply S x k := by
   rcases (width_nonneg P.w P.nn univ).eq_or_lt with zero|hp
-  · have vanishes (s : Finset ι) : width P.w s = 0 :=
-      le_antisymm ((width_mono _ P.nn (subset_univ s)).trans_eq zero.symm)
-        (width_nonneg _ P.nn s)
-    simp [Cuts.quoteSupply,sumPrice,vanishes]
+  · simp [Cuts.quoteSupply,sumPrice,Cuts.width_of_zero_total zero.symm]
   let D := ∑ a, t a
   let B := (supply S x k).axis
   let b := ∑ i, Fintype.card (B i)

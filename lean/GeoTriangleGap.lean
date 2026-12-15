@@ -9,7 +9,7 @@ open ATG.Precision Finset Real
 def edges (i : Fin 3) : Finset (Fin 3) :=
   if i = 0 then {0,1} else if i = 1 then {1,2} else {2,0}
 
-private theorem spanning (z : Fin 3 → ℝ) :
+theorem spanning (z : Fin 3 → ℝ) :
     ∃ i, width (line z).w univ ≤ width (line z).w (edges i) := by
   obtain ⟨a,_,lo⟩ := exists_mem_eq_inf' univ_nonempty z
   obtain ⟨b,_,hi⟩ := exists_mem_eq_sup' univ_nonempty z
@@ -77,6 +77,7 @@ theorem equilateral :
   norm_num [four]
   linarith
 
+#print axioms spanning
 #print axioms one_branch
 #print axioms lines_of_min
 #print axioms all_lines
