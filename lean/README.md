@@ -1370,7 +1370,7 @@ each of the three edges with six bits on each supply branch and no
 selector. Every line passes the numerical inequality. On the unit
 equilateral triangle it would require $9\le(3/2)\log_2 48$, which is
 false. This shows the limits of using just the line inequalities.
-The example asserts no modular comparison between those tensors.
+The modular obstruction for these tensors is proved in [v0.7.4](MixedObstruction.lean).
 
 [Independent tests](../tests/test_geometry_words.py) contract signed
 local maps to an identity matrix, check the word estimates with integer
@@ -1448,9 +1448,8 @@ copy index $J$, [triangle_exact_cost](SliceTriangle.lean) proves
 $64^m\le |J|48^n$ whenever all output entries equal the demand.
 For $m=n>0$, cubing gives a contradiction if $|J|^3\le2^n$, since
 $64^3>2\cdot48^3$. This is `triangle_exact_obstruction`. The argument
-places no height bound on the maps. The modular relation allows two
-simultaneous errors, and its exclusion would require an additional
-stability theorem.
+places no height bound on the maps. The [mixed-error proof](MixedTriangle.lean)
+uses the height budget supplied by the modular relation.
 
 [Independent tests](../tests/test_exact_slices.py) check the Gram
 identity, a private-letter counterexample to using the raw dimensions,
@@ -1550,5 +1549,86 @@ For the three-bit demand on the triangle and $R=\sum_i r_i$,
 [triangle_witness](SmallTriangle.lean) gives the sufficient condition
 $(2h+6n+1)R<64^n$. The [independent tests](../tests/test_small_annihilators.py)
 include $n=h=1$ with one slice per direction and a demand contraction
-of one. Excluding a modular comparison still requires controlling both
-error terms under the contraction.
+of one. [MixedContract](MixedContract.lean) controls both error terms
+under the contraction.
+
+## Mixed errors and the triangle (v0.7.4)
+
+[MixedObstruction](MixedObstruction.lean) proves
+`ATG.Geo.TriangleGap.obstruction` for the [three edges](GeoTriangleGap.lean).
+The demand is a product with three bits on each edge. The supply is
+a direct sum of six-bit edge tensors with zero selector bits.
+`lines_insufficient` pairs the existing numerical inequality on every
+real line with the failure of this particular modular comparison.
+
+### The finite lower bound
+
+In [ModOrder](ModOrder.lean), `Accuracy q X Y` allows each entry of
+$X-Y$ to equal $2^q z+\ell$, with integer $z$ and $|\ell|\le 2^{-q}$.
+For the product test of v0.7.3, the signed coefficients of the
+contraction are in $\{-1,0,1\}$. On $N$ input keys the contracted high
+term is still a multiple of $2^q$. The low term has magnitude at most
+$N/2^q$.
+
+If the slice sum contracts to zero, the demand contracts to an integer
+$k$ with $|k|\le N$. The low term is then an integer as well. Under
+$N<2^q$ it must vanish, forcing $k=0$. This contradicts the witness
+from `survives_height`. [MixedContract](MixedContract.lean) also proves
+that equality at the threshold can defeat the scalar argument. For
+$q>0$, the integer $2^q-1$ is the sum of the high term $2^q$ and the
+low term $-1$ when $N=2^q$. This boundary example concerns the
+contracted scalar inequality.
+
+[MixedLower](MixedLower.lean) proves the normalized loss bound for any
+nonzero isotropic demand of height zero. [MixedLabels](MixedLabels.lean)
+restricts the entire comparison to the pinned axes before summing errors.
+For demand power $m$ set $D_i=\operatorname{siteDim}(S,d,i)^m$.
+With $N=\prod_i D_i<2^q$, `labels_mixed_lower` and `labels_mixed_bits`
+give
+
+$$
+1\le \sum_i\frac{\operatorname{codimBound}(D_i,r_i,h_i)}{D_i}
+\le \sum_i\frac{r_i(2h_i+\lceil\log_2 D_i\rceil+1)}{D_i}.
+$$
+
+Only the factors on the separated sites need height bounds. The
+approximation condition applies once to the entire mixed sum.
+
+### Counting supply slices
+
+[SliceWords](SliceWords.lean) factors the restricted contribution of
+each word across its chosen singleton cut. If the maps have height $H$
+and the supply axis at site $i$ has at most $2^{b_i}$ readings, the
+one-site factor has height at most $H+b_i$. The weighted count in
+`supply_factors` holds for arbitrary weights on the sites.
+[MixedWords](MixedWords.lean) uses it for unequal axis dimensions,
+different supply and demand families, and independently chosen powers.
+
+For the triangle, [MixedSize](MixedSize.lean) counts $64+64+1=129$
+readings at each supply site, hence $129^n\le 2^{8n}$.
+The [word choice](SliceWordChoice.lean) uses at most $48^n$ slices
+per copy. On the demand side each axis has size $64^m$, giving
+$N=2^{18m}$. Thus [triangle_mixed_cost](MixedTriangle.lean) proves
+
+$$
+64^m\le (2(H+8n)+6m+1)|J|48^n
+\quad\text{whenever}\quad 18m<q.
+$$
+
+### Quantifier order
+
+Choose copy exponent $r=3$ and accuracy multiplier $c=19$ before
+the height constant $K$ in `Rel`. For every positive $n$ the precision
+condition holds with $m=n$ and $q=19n$. The height $H=Kn$ gives the
+factor $P(n)=(2K+22)n+1$. For fixed $K$, eventually $P(n)^{15}\le 2^n$.
+Together with $|J|^3\le 2^n$, [MixedGrowth](MixedGrowth.lean) yields
+
+$$
+(P(n)|J|48^n)^{15}\le (2^6\cdot48^{15})^n < (64^{15})^n.
+$$
+
+Consequently `test_fails K` holds eventually for every $K$, contradicting
+the eventual success required by `Rel`. The proof uses no assumption
+of a general three-site `TargetTest` or `Flat`. [Independent tests](../tests/test_mixed_triangle.py)
+check both errors, the strict precision threshold, signed dyadic maps,
+the word count and the growth estimate using exact arithmetic.

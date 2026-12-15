@@ -132,7 +132,9 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          SliceUpper SliceCount SliceExact SliceThree SliceWordChoice SliceWords SliceTriangle
          SmallCoordinates SmallImage SmallKernel SmallCount SmallGrowth SmallBound SmallBasis
          SmallSpan SmallCancel SmallProjector SmallRebuild SmallCover SmallIntegral
-         SmallSurvival SmallEmbed SmallExtend SmallDemand SmallTriangle)
+         SmallSurvival SmallEmbed SmallExtend SmallDemand SmallTriangle
+         MixedContract MixedLower MixedLabels MixedWords MixedSize
+         MixedTriangle MixedGrowth MixedObstruction)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
