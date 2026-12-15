@@ -10,6 +10,8 @@ import numpy as np
 from .geometry import Point, half_perimeter, normalize_points
 from .linear import _cut, _is_integer
 
+_FOUR_CUTS = ({0}, {1}, {2}, {3}, {0, 1}, {0, 2}, {0, 3})
+
 
 def _integer(value, name: str, minimum: int = 1) -> int:
     if not _is_integer(value) or value < minimum:
@@ -75,8 +77,31 @@ class _GroupedProduct:
         """
         if len(self.points) != 4:
             raise ValueError("partition_rank_bounds requires exactly four sites")
-        cuts = ({0}, {1}, {2}, {3}, {0, 1}, {0, 2}, {0, 3})
-        upper = min(self.cut_rank(side) for side in cuts)
+        upper = min(self.cut_rank(side) for side in _FOUR_CUTS)
+        return 1 << self._packed_bits(), upper
+
+    def mixed_partition_lower_bound(self, *, height: int, precision: int) -> int:
+        """Lower bound on the number of terms in a four-site approximation.
+
+        Write h = height and q = precision. In each term the singleton
+        factor, or the pair factor containing site 0, has magnitude at most
+        2**h and is an integer multiple of 2**(-h). The other factor is
+        arbitrary. Each entry of the total error must lie within 2**(-q)
+        of an integer multiple of 2**q. This computes a necessary term
+        count, without inspecting or validating any proposed factors.
+        """
+        if len(self.points) != 4:
+            raise ValueError("mixed_partition_lower_bound requires exactly four sites")
+        h = _integer(height, "height", 0)
+        q = _integer(precision, "precision", 0)
+        if q == 0:
+            return 0  # The zero sum approximates every binary entry.
+        p = min(self._packed_bits(), (q - 1) // 4)
+        loss = 2 * h + 3 * p + 1
+        return ((1 << p) + loss - 1) // loss
+
+    def _packed_bits(self) -> int:
+        """Greedily allocate independent common bits among four sites."""
         slots = {}
         for index in self.indices:
             bits = index.dimension.bit_length() - 1
@@ -87,7 +112,7 @@ class _GroupedProduct:
         # at most three. A batch uses one slot per support per packed bit.
         crossing = [
             {s for s in slots if 0 < len(side.intersection(s)) < len(s)}
-            for side in cuts
+            for side in _FOUR_CUTS
         ]
         packed = 0
         while slots:
@@ -114,7 +139,7 @@ class _GroupedProduct:
                 slots[s] -= batch
                 if not slots[s]:
                     del slots[s]
-        return 1 << packed, upper
+        return packed
 
     def __mul__(self, other):
         """Tensor product with local factors grouped in left-to-right order."""

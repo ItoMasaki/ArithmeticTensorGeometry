@@ -1923,5 +1923,102 @@ $4,2,4$ has partition rank $2^n$ and slice rank $4^n$. The gap is strict
 for every positive power. [Finite checks](../tests/test_four_partition.py)
 cover all 2,048 simple families of shared binary supports, the path,
 incompatible flattenings and a three-letter diagonal over $\mathbb F_2$.
-These are exact decompositions. Mixed arithmetic errors and four-site
-flat evaluations remain open here.
+The next section treats mixed arithmetic errors with bounded factors.
+Four-site flat evaluations remain open here.
+
+## Mixed arithmetic errors in partition rank (v0.8.1)
+
+[PartitionBounded](PartitionBounded.lean) fixes the canonical side of each
+of the seven cuts. On a singleton cut it is the isolated site. In a tie
+it is the pair containing site zero. Only that factor needs height $h$,
+meaning $|f|\le 2^h$ and $2^h f\in\mathbb Z$. The opposite factor may use
+arbitrary rationals. The theorem `bounded_of_both` accepts any orientation
+when both factors meet the height budget.
+
+For the entire sum $Y$, the existing predicate `Accuracy q X Y` requires
+
+$$
+X(x) = Y(x)+2^q Z(x)+E(x),\qquad
+Z(x)\in\mathbb Z,\quad |E(x)|\le 2^{-q}.
+$$
+
+[PartitionMixedRank](PartitionMixedRank.lean) defines `mixedRank X h q` as
+the least feasible term count $R_{h,q}(X)$. Exact expansion along site
+zero shows existence on finite axes. Selecting coordinates independently
+at the four sites cannot increase this minimum.
+
+### Why the height matters
+
+[PartitionUnbounded](PartitionUnbounded.lean) proves that every four-site
+unit diagonal on $d$ letters admits a one-term approximation at any
+precision if the height bound is dropped. The term on input $(a,b,c,e)$ is
+$2^{qa}\mathbf{1}_{b=c=e}2^{-qe}$. For $a>e$ its nonzero off-diagonal
+entries are multiples of $2^q$. For $a<e$ each is at most $2^{-q}$.
+The maximum magnitude of the first factor grows as $2^{q(d-1)}$ for $d>0$.
+
+### The diagonal test
+
+Suppose local selections give the unit diagonal on $D\le 2^p$ letters.
+If $q>4p$, [`mixed_diagonal_lower`](PartitionMixed.lean) gives
+$D\le R(2h+3p+1)$ for any feasible approximation with $R$ terms.
+On the diagonal itself, `mixed_diagonal_split` gives the finer inequality
+
+$$
+D\le R_0(2h+p+1)+(R-R_0)(2h+3p+1)
+$$
+
+where $R_0$ counts terms isolating site zero.
+
+1. [PartitionSupport](PartitionSupport.lean) picks a ternary annihilator
+   of maximum support $U$ for the $R_0$ factors. There is no nonzero
+   ternary annihilator on its complement, since it would extend the
+   support. The earlier codimension bound gives $D-|U|\le R_0(2h+p+1)$.
+2. [PartitionPivot](PartitionPivot.lean) contracts site zero with this
+   vector. Divisibility by $2^q$ survives. Summing the low errors costs
+   at most $p$ bits, so precision $q-p$ suffices for the next step.
+3. [PartitionResidual](PartitionResidual.lean) eliminates the $R_0$ terms.
+   Each remaining singleton cut or balanced cut yields one slice with
+   height at most $h+p$ on its singleton factor.
+4. The remaining diagonal has entries $\pm1$ on $U$.
+   [PartitionSigned](PartitionSigned.lean) computes its Gram matrices
+   and applies the three-site mixed bound, using $|U|^3<2^{q-p}$.
+   Combining the two losses proves the claim. The precision inequality
+   is sufficient. No optimality of the threshold is assumed.
+
+### Products, powers and mapped supplies
+
+For a binary shared-label product $Y$, let $m$ be the smallest number of
+bits crossing a proper cut. For $p\le\lceil nm/3\rceil$ and $4p<q$,
+[`mixed_target_bounds`](PartitionMixedTarget.lean) and the
+[fixed-cut construction](PartitionAttain.lean) give
+
+$$
+\left\lceil\frac{2^p}{2h+3p+1}\right\rceil
+\le R_{h,q}(Y^{\otimes n})\le 2^{mn}.
+$$
+
+An explicit packing can improve the numerator. `Packing.truncate` permits
+fewer bits at lower precision. `labels_mixed_lower` also handles arbitrary
+positive alphabet sizes by embedding binary subalphabets. The Python method
+[`mixed_partition_lower_bound`](../src/arithmetic_tensor_geometry/product.py)
+uses the greedy packing and caps its bit count at $\lfloor(q-1)/4\rfloor$
+for $q>0$. At $q=0$ the zero tensor suffices for binary entries.
+[Independent tests](../tests/test_mixed_partition.py) exercise the
+arithmetic with exact fractions and both errors nonzero.
+
+[PartitionSupply](PartitionSupply.lean) factors the output of the local
+maps word by word. Each word may use its own canonical cut. If all local
+maps have height $K$ and the supply key space has size at most $2^b$, the
+canonical factors have height at most $4K+b$.
+[`mixed_word_lower`](PartitionMixedWords.lean) bounds the total number of
+terms, counting copies and crossing blocks, even when the error estimate
+is available only after summing over all words.
+
+When a packing of $p$ bits meets a cut of $p$ bits, take $h=Kn$ and any
+$q>4pn$. [PartitionRate](PartitionRate.lean) absorbs the linear loss.
+For every positive integer $s$, [`Packing.mixed_rate_sharp`](PartitionMixedPath.lean)
+gives $2^{(sp-1)n}\le R_{h,q}^s$ and $R_{h,q}\le 2^{pn}$ for all sufficiently
+large $n$ when $p>0$. At $p=0$ the rank is one. The formal statement uses
+natural-number subtraction. For the path with edge sizes $4,2,4$, the
+exponential rate is therefore one bit per copy. At $n=10,h=0,q=41$,
+`Path.mixed_tenth` certifies a lower bound of 34 terms.

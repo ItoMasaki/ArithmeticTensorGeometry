@@ -42,6 +42,50 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.1　混合算術誤差を含む分割ランク下界
+
+**係数の高さを制限すると、2種類の誤差を同時に許しても、4点の分割に必要な項数を下から評価できます。** 例えば、辺の次元が $4,2,4$ の経路の10乗では、高さ0・精度41ビットなら [少なくとも34項](lean/PartitionMixedPath.lean) が必要です。
+
+### 誤差と係数の条件
+
+有理数上で、4点のテンソル $X$ を、項ごとに異なるカットを選べる分割和 $Y$ で近似します。全成分で次の [混合誤差条件](lean/ModOrder.lean) を課します。
+
+$$
+X(x)=Y(x)+2^q Z(x)+E(x),\qquad Z(x)\in\mathbb Z,\quad |E(x)|\le 2^{-q}.
+$$
+
+[係数の高さ](lean/PartitionBounded.lean) は、1対3なら1点側、2対2なら点0を含む側の因子 $f$ に課します。どの成分も $|f|\le 2^h$ かつ $2^h f\in\mathbb Z$ とし、反対側は任意の有理数を許します。この条件を満たす [最小項数](lean/PartitionMixedRank.lean) を $R_{h,q}(X)$ とします。
+
+### 対角成分から得られる保証
+
+各点で局所座標を選んでサイズ $2^p$ の単位対角テンソルを取り出せるなら、[主定理](lean/PartitionMixed.lean) により
+
+$$
+q>4p\quad\Longrightarrow\quad
+R_{h,q}(X)\ge \left\lceil\frac{2^p}{2h+3p+1}\right\rceil.
+$$
+
+共有ビット数の最小カットが $m$ の共有ラベル積を $n$ 乗した場合、$p\le\lceil nm/3\rceil$ なら [常にこの対角部分を構成できます](lean/PartitionMixedTarget.lean)。具体的な割り当てでさらに多くのビットを確保できれば、その分も使えます。経路の例では $p=n$ です。高さ $h=Kn$ で $K$ を固定し、各 $n$ で $q>4n$ を満たすと、$R_{h,q}$ は $2^n/((2K+3)n+1)$ 以上、$2^n$ 以下です。
+
+**高さ制限が重要な理由**　[制限を外した構成](lean/PartitionUnbounded.lean) では、任意サイズの単位対角テンソルを任意の精度で1項に近似できます。添字を $a,b,c,d$ とすると、その1項は $2^{qa}\,\mathbf{1}_{b=c=d}\,2^{-qd}$ です。$a>d$ のずれを $2^q$ の整数倍、$a<d$ のずれを絶対値 $2^{-q}$ 以下の誤差が吸収します。
+
+### Pythonでの計算
+
+```python
+from arithmetic_tensor_geometry import SharedIndex, SharedProduct
+
+path = SharedProduct([(0, 0), (1, 0), (1, 1), (0, 1)], [
+    SharedIndex((0, 1), 4), SharedIndex((1, 2), 2), SharedIndex((2, 3), 4),
+]).power(10)
+print(path.mixed_partition_lower_bound(height=0, precision=41))   # 34
+print(path.mixed_partition_lower_bound(height=0, precision=40))   # 19
+print(path.mixed_partition_lower_bound(height=10, precision=41))  # 21
+```
+
+[計算メソッド](src/arithmetic_tensor_geometry/product.py) は4点の `SharedProduct` と `ExactSharedProduct` に対応します。各ラベルから使える二進の桁を数え、貪欲に割り当てたビット数を精度条件に合わせて切り詰めます。精度40では9ビットまで使えます。精度0では零テンソルで近似できるので0を返します。返り値は必要項数の下界であり、提示された個別の分解の誤差や係数を検査する機能は含みません。
+
+[証明の構成](lean/README.md#mixed-arithmetic-errors-in-partition-rank-v081) ・ [有理数による独立検算](tests/test_mixed_partition.py)
+
 ## v0.8.0　4点配置における2対2カットと分割ランク下界
 
 **4点を経路状につなぎ、辺ごとに順に $4,2,4$ 通りの値を共有すると、分割ランクは $2$、スライスランクは $4$ です。** [Lean の経路例](lean/PartitionPath.lean) は、任意の $n$ 乗でもそれぞれ $2^n$ と $4^n$ になることを証明します。中央の辺だけを横切る $01\mid23$ では、中央の値を固定するだけで左右が分離します。
@@ -80,7 +124,7 @@ $$
 
 `SharedProduct` と `ExactSharedProduct` の [`partition_rank_bounds()`](src/arithmetic_tensor_geometry/product.py) は、4点の積に対して密な配列を作らずに整数の組（下界、上界）を返します。下界の探索では各ラベルの次元を個別に2の冪へ切り下げ、上界では元の次元を使います。貪欲に割り当てるため、上下界が離れている場合は正確なランクが未確定です。
 
-今回の対象は誤差のない分解です。4点配置で混合誤差を許す場合や、一般のモジュラー比較に対する平坦評価は今後の課題です。
+v0.8.0 の対象は誤差のない分解です。高さ制限のもとで混合誤差を許す下界は [v0.8.1](lean/PartitionMixed.lean) で証明しました。4点の一般のモジュラー比較に対する平坦評価は今後の課題です。
 
 [証明の構成](lean/README.md#four-site-partition-rank-v080) ・ [独立検算](tests/test_four_partition.py)
 

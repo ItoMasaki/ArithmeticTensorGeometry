@@ -11,7 +11,7 @@ open scoped Classical
 variable {ι I : Type} [Fintype ι] [DecidableEq ι] [Fintype I] [DecidableEq I]
 
 omit [Fintype ι] in
-private theorem word_equiv (S : I → Finset ι) (t : I → ℕ) (n : ℕ) :
+theorem target_word_equiv (S : I → Finset ι) (t : I → ℕ) (n : ℕ) :
     ∃ e : ∀ i, Axis (target S t).axis n i ≃ (target S (fun j => t j * n)).axis i,
       ∀ x, (target S (fun j => t j * n)).entries (fun i => e i (x i)) =
         power (target S t).entries n x := by
@@ -43,7 +43,7 @@ private theorem word_equiv (S : I → Finset ι) (t : I → ℕ) (n : ℕ) :
 
 theorem target_words (S : I → Finset ι) (t : I → ℕ) (n : ℕ) :
     counts (power (target S t).entries n) = counts (target S (fun j => t j * n)).entries := by
-  obtain ⟨e,eq⟩ := word_equiv S t n
+  obtain ⟨e,eq⟩ := target_word_equiv S t n
   apply Set.Subset.antisymm
   · rintro r ⟨J,inst,L,h,rfl⟩
     refine ⟨J,inst,L,?_,rfl⟩
@@ -52,5 +52,6 @@ theorem target_words (S : I → Finset ι) (t : I → ℕ) (n : ℕ) :
     refine ⟨J,inst,L,?_,rfl⟩
     simpa only [eq] using h.select (fun i => e i)
 
+#print axioms target_word_equiv
 #print axioms target_words
 end ATG.Partition

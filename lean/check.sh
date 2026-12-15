@@ -142,7 +142,11 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          PartitionBase PartitionCuts PartitionFour PartitionRank PartitionFixed
          PartitionFree PartitionContract PartitionDiagonal
          PartitionPacking PartitionGreedy PartitionWords
-         PartitionTarget PartitionLabels PartitionPath)
+         PartitionTarget PartitionLabels PartitionPath
+         PartitionBounded PartitionPivot PartitionSupport PartitionSigned
+         PartitionResidual PartitionMixed PartitionUnbounded PartitionAttain
+         PartitionMixedRank PartitionMixedTarget PartitionSupply PartitionMixedWords
+         PartitionRate PartitionMixedPath)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

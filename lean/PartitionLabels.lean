@@ -10,8 +10,10 @@ open scoped Classical
 variable {I : Type} [Fintype I] [DecidableEq I]
     {S : I → Finset (Fin 4)} {d t : I → ℕ} {p : ℕ}
 
-theorem labels_of_packing (fit : ∀ j, 2 ^ t j ≤ d j) (pack : Packing S t p) :
-    2 ^ p ≤ rank (labels S d).entries := by
+theorem binary_restriction (S : I → Finset (Fin 4)) (fit : ∀ j, 2 ^ t j ≤ d j) :
+    ∃ e : ∀ i, (target S t).axis i → (labels S d).axis i,
+      (fun x : Key (target S t).axis => (labels S d).entries (fun i => e i (x i))) =
+        (target S t).entries := by
   let e : ∀ i, (target S t).axis i → (labels S d).axis i :=
     fun _ x j hj => Fin.castLE (fit j) (x j hj)
   have eq : (fun x : Key (target S t).axis => (labels S d).entries (fun i => e i (x i))) =
@@ -24,6 +26,11 @@ theorem labels_of_packing (fit : ∀ j, 2 ^ t j ≤ d j) (pack : Packing S t p) 
       · intro h j i k hi hk
         exact congrArg (Fin.castLE (fit j)) (h j i k hi hk)
     simp only [labels,target,same]
+  exact ⟨e,eq⟩
+
+theorem labels_of_packing (fit : ∀ j, 2 ^ t j ≤ d j) (pack : Packing S t p) :
+    2 ^ p ≤ rank (labels S d).entries := by
+  obtain ⟨e,eq⟩ := binary_restriction S fit
   obtain ⟨J,inst,L,h,card⟩ := (rank_least (labels S d).entries).1
   have small := h.select e
   rw [eq] at small
@@ -76,6 +83,7 @@ theorem labels_upper {L : Finset (Fin 4)} (hc : Cross L univ)
     rw [← prod_filter,prod_subtype (univ.filter (fun j => Cross L (S j)))
       (p := fun j => Cross L (S j)) (by simp)]
 
+#print axioms binary_restriction
 #print axioms labels_of_packing
 #print axioms labels_upper
 end ATG.Partition
