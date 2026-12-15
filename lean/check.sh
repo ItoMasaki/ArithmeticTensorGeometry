@@ -146,7 +146,13 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          PartitionBounded PartitionPivot PartitionSupport PartitionSigned
          PartitionResidual PartitionMixed PartitionUnbounded PartitionAttain
          PartitionMixedRank PartitionMixedTarget PartitionSupply PartitionMixedWords
-         PartitionRate PartitionMixedPath)
+         PartitionRate PartitionMixedPath
+         GeoFourProjection GeoFourEnergy GeoFourMinor GeoFourRank
+         GeoFourSpan GeoFourFactor GeoFourLoss GeoFourWords GeoFourChoice
+         GeoFourPrice GeoFourTarget GeoFourExample GeoFourApprox GeoFourHilbert GeoFourPacking
+         GeoFourNetwork GeoFourSchedule GeoFourEncode GeoFourRun
+         GeoFourClifford GeoFourSquare GeoFourGap
+         GeoFourCounterexample GeoFourMetric)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

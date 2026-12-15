@@ -1924,7 +1924,7 @@ for every positive power. [Finite checks](../tests/test_four_partition.py)
 cover all 2,048 simple families of shared binary supports, the path,
 incompatible flattenings and a three-letter diagonal over $\mathbb F_2$.
 The next section treats mixed arithmetic errors with bounded factors.
-Four-site flat evaluations remain open here.
+See v0.8.2 below for the obstruction to general four-site flats at the prescribed scale.
 
 ## Mixed arithmetic errors in partition rank (v0.8.1)
 
@@ -2022,3 +2022,130 @@ large $n$ when $p>0$. At $p=0$ the rank is one. The formal statement uses
 natural-number subtraction. For the path with edge sizes $4,2,4$, the
 exponential rate is therefore one bit per copy. At $n=10,h=0,q=41$,
 `Path.mixed_tenth` certifies a lower bound of 34 terms.
+
+## Four-site target prices and a crossing counterexample (v0.8.2)
+
+For sites indexed by `Fin 4`, let $D=\sum_a t_a\Delta(T_a)$,
+$R=P.\mathrm{quoteSupply}(S,x,k)$ and $\delta=\Delta(\mathrm{univ})$.
+The implication under study is
+$\mathrm{target}(T,t)\le\mathrm{supply}(S,x,k)\Rightarrow D\le R$.
+[TargetTest](GeoExtension.lean) uses $T=S$ and quantifies over all bit
+budgets and selectors. The results below also compare different families.
+
+### When the exact inequality holds
+
+- [`four_quote` and `four_target`](GeoFourTarget.lean) allow arbitrary
+  menus and all singleton cuts with at most one positive balanced
+  direction, counting complements together.
+- [`four_quote_no_pair`](GeoFourTarget.lean) permits all seven directions
+  if each supply branch with $x_i>0$ has support size different from two.
+  A zero-bit branch still contributes to the menu size. The demand
+  may contain arbitrary pairs. For a menu with no pairs,
+  `four_target_no_pair` gives the full test.
+- [`FourChoice`](GeoFourChoice.lean) states the shared sufficient condition.
+  Replace each positive cut by one of the four singletons or a fixed
+  balanced direction without increasing either the missing demand bits
+  or any branch's crossing bits. In the second case above, every balanced
+  cut sees the same active branches. Choose one maximizing the demand
+  bits it separates.
+- [`four_quote_le_twice`](GeoFourApprox.lean) gives $D\le 2R$ without
+  restrictions on the cut weights or supports. Keep the heaviest
+  balanced direction and all singletons. Their quote is at most $R$.
+  Every pair has width at least the total discarded weight, since at
+  most one balanced direction misses it. A single cut maximizing the
+  target bit count therefore bounds the discarded contribution by $R$.
+  No sharpness claim is made for the factor two.
+
+[GeoFourHilbert](GeoFourHilbert.lean) applies the last two bounds to
+real inner product spaces with nonempty supports. The high-precision
+corollary for menus without pairs retains the spectral, growth and
+positivity hypotheses of the transfer theorem. For positive total width
+and either exact test above, `four_flat_iff_supply` reduces existence of
+a flat at scale $\delta$ to the remaining supply test.
+
+### Why the balanced cut can be charged separately
+
+For a power $m$ of the demand, put $d_C=\sum_{a:C\text{ splits }T_a}t_a$.
+Suppose a bounded partition has $r_C$ terms on each singleton and on
+one fixed balanced cut. Use the canonical orientation of
+[BoundedPartition](PartitionBounded.lean), height $h$ on the first factor
+and accuracy $q$ on the complete sum. For $b\ge4m\sum_a t_a$ and $q>2b$,
+[`four_weighted_lower`](GeoFourLoss.lean) proves
+
+$$
+1\le (2(h+b)+b+1)\sum_C r_C\,2^{-m d_C}.
+$$
+
+1. Pin private labels. [Project the four axes](GeoFourProjection.lean)
+   onto the spans of ternary annihilators. The relative squared error
+   is at most the sum of the four normalized codimensions.
+2. [Contract the terms](GeoFourFactor.lean) against independent tests
+   on the two sides. All singleton terms vanish. Each surviving term
+   has one factor of height at most $h+b$. Choose a [product basis](GeoFourSpan.lean)
+   of at most $2^b$ tests. The [integral matrix estimate](GeoFourRank.lean)
+   bounds the exact projected rank by $r_C(2(h+b)+b+1)$ on the balanced
+   cut. One contraction and one row test together cost at most $2b$
+   bits in the integer gap argument.
+3. Fixing all internal shared labels gives
+   [disjoint identity minors](GeoFourMinor.lean) of size $2^{m d_C}$.
+   Their diagonals exhaust the nonzero entries. The [sum of the rank
+   deficits](GeoFourEnergy.lean) bounds the squared error from below.
+4. [Count the word terms](PartitionSupply.lean) with their own cut
+   weights, then apply [the finite price bound](GeoFourPrice.lean).
+   For local map height $K$ and at most $2^s$ source keys use $h=4K+s$.
+   Taking equal powers in the comparison makes the loss linear in
+   the power, so it disappears in the exponential growth bound.
+
+A separate consequence of v0.8.1, [`four_packing_quote_mul`](GeoFourPacking.lean),
+gives $\delta p\le dR$ for any packing of $p$ bits in $d>0$ copies,
+even with crossing cuts. In particular $\delta\,\mathrm{minBits}(T,t)\le3R$.
+
+[GeoFourExample](GeoFourExample.lean) takes all six edges at four demand
+bits each. Offer 24 bits on each of $01,23$ and 16 on each remaining
+edge, with no extra selector. Every singleton mixture passes the price
+test. With unit weights on the four singletons and $01\mid23$, the
+price gap $64>48+5\log_2 6$ rules out the comparison.
+
+### A counterexample to the unrestricted cut statement
+
+[GeoFourGap](GeoFourGap.lean) puts unit weights on $01\mid23$ and
+$03\mid12$. This Hamming square has side widths 1, diagonal widths 2
+and $\delta=2$. Use the same six branches on both sides. Demand 9 bits
+on $02$ and 512 on $13$. Supply 1034 bits on each side, zero on the
+diagonals and one selector bit. Then
+
+$$
+R=2\log_2(4\cdot 2^{517}+2)+2 < 1042=D.
+$$
+
+The [crossing decomposition](https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/build/curvature.tex)
+motivates testing two different factorizations. The proof here uses
+the following elementary dyadic identity, verified directly in Lean.
+On bit strings of length 512 let $\Gamma_i$ flip bit $i$ with sign
+$(-1)^{\sum_{a<i}k_a}$ on row $k$. The
+[anticommutator](GeoFourClifford.lean) gives
+
+$$
+\tfrac12(\Gamma_i\Gamma_j+\Gamma_j\Gamma_i)_{k\ell}
+=\mathbf1_{i=j}\mathbf1_{k=\ell}.
+$$
+
+The [two networks](GeoFourSquare.lean) use wires $(01,03,23)$ and
+$(12,23,03)$ respectively, with loads $(512,512,9)$. Each choice costs
+1033 bits. For a length-$n$ selector word, group positions by selector
+and wire. A batch of $s$ bits takes $\lfloor s/1034\rfloor+1$ slots.
+The [schedule](GeoFourSchedule.lean) fits for $n\ge6\cdot1034$.
+[Encoding](GeoFourEncode.lean) checks equality at exactly the readers
+of each wire. [Local decoding](GeoFourRun.lean) realizes the entire
+powered sum with one copy, height at most $n$ and zero errors.
+
+Thus [`square_comparison`, `square_not_target` and `square_no_flat`](GeoFourCounterexample.lean)
+give an actual modular comparison, failure of the test and nonexistence
+of a flat **at the prescribed scale**. [`square_not_hilbert`](GeoFourMetric.lean)
+rules out realizing the six distances in any real inner product space.
+The exact inequality for general Hilbert placements with active pairs
+remains open in this development.
+
+[Python tests](../tests/test_four_target.py) check the finite counts,
+the disjoint minors, the two price examples, signed permutations and
+slot rounding independently of the Lean proofs.
