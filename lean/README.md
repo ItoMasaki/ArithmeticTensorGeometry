@@ -1376,3 +1376,83 @@ The example asserts no modular comparison between those tensors.
 local maps to an identity matrix, check the word estimates with integer
 weights and verify tag extraction and permutation on all local inputs
 of a small example.
+
+## Exact slice rank (v0.7.2)
+
+In `ATG.Slices`, a term in direction $i$ has the form
+$f(x_i)g(x_{\widehat i})$. [HasSlices](SliceBase.lean) expresses the
+independence of $g$ from $x_i$ by invariance under every update of
+that coordinate. The finite types $J_i$ index terms in each direction.
+[Three-site bounds](SliceThree.lean) use $r_i=|J_i|$.
+
+Let $X$ be the equality tensor of a finite family of labels with
+positive alphabet sizes $d_p$ and reader sets $S_p$. Define
+
+$$
+D_i=\prod_{p\,:\,i\in S_p,\ |S_p|\ge 2}d_p.
+$$
+
+For any finite nonempty set of sites, [SliceExact](SliceExact.lean)
+proves the following formulas over both the rationals and the reals.
+
+$$
+1\le\sum_i\frac{r_i}{D_i^n},
+\qquad
+\operatorname{sliceRank}(X^{\otimes n})=\min_i D_i^n.
+$$
+
+The first formula applies to every exact decomposition of the power.
+The second is an `IsLeast` statement about [attainable totals](SliceCount.lean).
+The theorems `labels_lower` and `labels_rank` use rational entries.
+Their real counterparts have suffix `_real`. [SliceSites](SliceSites.lean)
+identifies $D_i$ with the singleton cut capacity for dyadic targets.
+The proof allows empty and repeated reader sets, three-way labels,
+alphabet size one and the zeroth power. A slice always separates one
+site. With four sites this leaves general two-against-two cuts open.
+
+### Proof
+
+1. [Pin](SlicePin.lean) private letters to zero and [forget](SliceSelect.lean)
+   them in the reverse direction. Both selections preserve the same index
+   family $J_i$, including after taking powers.
+2. [SliceGram](SliceGram.lean) shows that on the reduced tensor every
+   flattening has orthogonal rows of equal squared norm. A second reader
+   determines each letter, and simultaneous alphabet permutations move any
+   row to any other. [SlicePower](SlicePower.lean) multiplies the Gram
+   entries over the $n$ factors.
+3. At site $i$, [project](SliceProjector.lean) onto the span of the $r_i$
+   one-variable factors. Its trace is at most $r_i$. If $Y$ is the
+   reduced power, [the trace identity](SliceTrace.lean) gives
+   $\|P_iY\|^2=\operatorname{tr}(P_i)\|Y\|^2/D_i^n$.
+4. The [coordinate projections](SliceAction.lean) commute. Every slice
+   is fixed by its own projection, so $Y$ is orthogonal to their common
+   kernel. Removing one projection at a time and applying Pythagoras gives
+   $\|Y\|^2\le\sum_i\|P_iY\|^2$ in [projection_cover](SliceLoss.lean).
+   [weighted_lower](SliceLower.lean) divides by the positive mass.
+   [Slicing along a smallest axis](SliceUpper.lean) attains the minimum.
+
+### An exact obstruction on the triangle
+
+For the edges from [GeoTriangleGap](GeoTriangleGap.lean), three demand
+bits per edge give $D_i=8\cdot 8=64$. Thus `triangle_rank` gives $64^m$
+for demand power $m$. On the supply side each word of length $n$ chooses
+one six-bit edge per position. The selector has zero bits. Each edge
+crosses two singleton cuts, so the three cut costs in bits sum to $12n$.
+[triangle_choice](SliceWordChoice.lean) finds a cut costing at most $4n$
+bits for each word. Over $3^n$ words this uses at most $3^n 2^{4n}=48^n$
+slices per copy.
+
+[supply_count](SliceWords.lean) splits the local-map contraction on each
+chosen cut and groups its terms by site. For rational maps with shared
+copy index $J$, [triangle_exact_cost](SliceTriangle.lean) proves
+$64^m\le |J|48^n$ whenever all output entries equal the demand.
+For $m=n>0$, cubing gives a contradiction if $|J|^3\le2^n$, since
+$64^3>2\cdot48^3$. This is `triangle_exact_obstruction`. The argument
+places no height bound on the maps. The modular relation allows two
+simultaneous errors, and its exclusion would require an additional
+stability theorem.
+
+[Independent tests](../tests/test_exact_slices.py) check the Gram
+identity, a private-letter counterexample to using the raw dimensions,
+a nonzero projection residual, a mixed equality case and the triangle
+word counts for powers zero through eight.

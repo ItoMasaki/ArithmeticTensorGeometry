@@ -16,6 +16,7 @@ cd "$mathlib"
 if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Probability/Distributions/Gaussian.olean ||
       ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Measure/Haar/InnerProductSpace.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/InnerProductSpace/PiL2.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/InnerProductSpace/Projection.olean ||
       ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Integral/Bochner/Set.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Basis/VectorSpace.olean ||
@@ -39,7 +40,7 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Probability/Distributions/Gaussian.lean \
     Mathlib/MeasureTheory/Measure/Haar/InnerProductSpace.lean \
-    Mathlib/Analysis/InnerProductSpace/Projection.lean \
+    Mathlib/Analysis/InnerProductSpace/PiL2.lean Mathlib/Analysis/InnerProductSpace/Projection.lean \
     Mathlib/MeasureTheory/Integral/Bochner/Set.lean \
     Mathlib/Analysis/RCLike/Basic.lean Mathlib/Analysis/SpecificLimits/Normed.lean \
     Mathlib/LinearAlgebra/Basis/VectorSpace.lean \
@@ -125,7 +126,10 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoEndpoints GeoGrowth GeoWords GeoWordCost GeoLineEnds GeoStar
          GeoRead GeoPorts GeoRoute GeoWordRank GeoFinite GeoTarget
          GeoExtract GeoTypes GeoMenuSize GeoSelect GeoSumTest GeoLineFlat
-         GeoAdjacent GeoRanges GeoTwo GeoChain GeoTriangleGap GeoTargetBound)
+         GeoAdjacent GeoRanges GeoTwo GeoChain GeoTriangleGap GeoTargetBound
+         SliceBase SlicePin SliceSelect SliceSites SliceGram SlicePower
+         SliceProjector SliceTrace SliceAction SliceLoss SliceLower
+         SliceUpper SliceCount SliceExact SliceThree SliceWordChoice SliceWords SliceTriangle)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
