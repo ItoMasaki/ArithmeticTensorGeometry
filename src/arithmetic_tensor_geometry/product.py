@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import combinations
 from math import cos, fsum, log2, pi, prod, sin
 
 import numpy as np
@@ -64,6 +65,56 @@ class _GroupedProduct:
             for index in self.indices
             if 0 < len(side.intersection(index.sites)) < len(index.sites)
         )
+
+    def partition_rank_bounds(self) -> tuple[int, int]:
+        """Bound four-site partition rank with a separate cut per term.
+
+        The lower bound packs independent diagonal bits, rounding each
+        alphabet down to a power of two. The upper bound uses the cheapest
+        fixed cut with the original dimensions. No dense tensor is built.
+        """
+        if len(self.points) != 4:
+            raise ValueError("partition_rank_bounds requires exactly four sites")
+        cuts = ({0}, {1}, {2}, {3}, {0, 1}, {0, 2}, {0, 3})
+        upper = min(self.cut_rank(side) for side in cuts)
+        slots = {}
+        for index in self.indices:
+            bits = index.dimension.bit_length() - 1
+            if bits and len(index.sites) > 1:
+                slots[index.sites] = slots.get(index.sites, 0) + bits
+
+        # Each connected family contains a connected subfamily of size
+        # at most three. A batch uses one slot per support per packed bit.
+        crossing = [
+            {s for s in slots if 0 < len(side.intersection(s)) < len(s)}
+            for side in cuts
+        ]
+        packed = 0
+        while slots:
+            # Prefer batches preserving a large residual minimum cut.
+            best = None
+            supports = sorted(slots)
+            for size in range(1, 4):
+                for family in combinations(supports, size):
+                    if not all(side.intersection(family) for side in crossing):
+                        continue
+                    batch = min(slots[s] for s in family)
+                    remaining = min(
+                        sum(slots.get(s, 0) for s in side) - batch * len(side.intersection(family))
+                        for side in crossing
+                    )
+                    score = (batch + remaining, batch, -size, family)
+                    if best is None or score > best:
+                        best = score
+            if best is None:
+                break
+            _, batch, _, family = best
+            packed += batch
+            for s in family:
+                slots[s] -= batch
+                if not slots[s]:
+                    del slots[s]
+        return 1 << packed, upper
 
     def __mul__(self, other):
         """Tensor product with local factors grouped in left-to-right order."""

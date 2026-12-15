@@ -138,7 +138,11 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoSiteBits GeoSitePrice GeoThreeTarget GeoThreeBound GeoThreeExample
          GeoSelectorTag GeoDominantMenu GeoSiteSelect GeoThreeSupply GeoSupplyPlacement GeoSupplyExample
          GeoCommon GeoSupplyCover GeoCommonOrder GeoThreeFlat
-         GeoCommonBounds GeoCommonHilbert GeoCommonExample)
+         GeoCommonBounds GeoCommonHilbert GeoCommonExample
+         PartitionBase PartitionCuts PartitionFour PartitionRank PartitionFixed
+         PartitionFree PartitionContract PartitionDiagonal
+         PartitionPacking PartitionGreedy PartitionWords
+         PartitionTarget PartitionLabels PartitionPath)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

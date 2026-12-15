@@ -1855,3 +1855,73 @@ three families at widths $(3,3,2)$, giving $40$, $20$ and $8$.
 [Independent tests](../tests/test_three_flat.py) check row selections,
 diagonal covers, equivalent cut representations and the extremal
 construction on a finite preorder.
+
+## Four-site partition rank (v0.8.0)
+
+[PartitionBase](PartitionBase.lean) defines `HasPartition X L` over a field.
+Each summand is a product of two functions. The first reads only coordinates
+in its own proper cut $L_j$, the second only its complement.
+[PartitionRank](PartitionRank.lean) proves that on finite axes with at least
+two sites the minimum is attained and every slice decomposition is eligible.
+[PartitionCuts](PartitionCuts.lean) classifies the seven unoriented cuts of
+four sites. [`seven_cuts`](PartitionFour.lean) normalizes every summand by
+swapping its factors as needed, preserving the total count.
+
+### Two distinct lower bounds
+
+For a **fixed** proper cut, [`target_fixed`](PartitionFixed.lean) gives the
+exact minimum $2^{n b(L)}$ for the $n$th power of a binary label product.
+Here $b(L)$ counts the bits read on both sides. The identity minor bounds
+the number of factors in a matrix product. Only the upper bound transfers
+directly to the unrestricted minimum.
+
+For **mixed** cuts, [`diagonal_lower`](PartitionDiagonal.lean) takes one
+local map from a common finite alphabet $D$ into each axis. If the resulting
+array has entry one exactly on constant tuples and zero elsewhere, every
+partition decomposition has at least $|D|$ terms. The result works over
+arbitrary fields and for any finite number of sites with a chosen reference
+site. With at least two sites, `diagonal_rank` gives equality on the diagonal.
+
+The proof removes one non-reference site at a time. If $r$ terms isolate
+that site, [`free_rows`](PartitionFree.lean) annihilates their one-variable
+factors while keeping at least $|D|-r$ coordinates equal to one. The
+[contraction](PartitionContract.lean) restricted to these coordinates is a
+smaller diagonal. Every surviving term retains a proper cut. In particular
+a two-against-two term becomes a three-site slice. Induction pays for the
+discarded letters using the eliminated terms.
+
+### From shared labels to a diagonal
+
+A [`Packing S t p`](PartitionPacking.lean) assigns each binary slot to
+at most one of $p$ bits. The supports carrying each given bit must cross
+every proper cut. On the selected local words this forces each bit to agree
+everywhere. [`Packing.sharp`](PartitionTarget.lean) gives exact rank
+$2^{pn}$ when some proper cut has just $p$ crossing bits.
+
+Let $m$ be the minimum of $b(L)$ over the seven cuts.
+[PartitionWords](PartitionWords.lean) regroups the $n$ copies of each label
+into one word before packing. A connected family on four sites contains
+a connected subfamily of at most three slots. Each step of the
+[greedy construction](PartitionGreedy.lean) consumes at most three slots
+per cut. Thus `target_bounds` gives, for every support family and $n\ge 0$,
+
+$$
+2^{\lceil nm/3\rceil}\le \operatorname{prank}_{\mathbb Q}(Y^{\otimes n})\le 2^{nm}.
+$$
+
+An empty family, disconnected supports or the zeroth power give rank one.
+[PartitionLabels](PartitionLabels.lean) also allows arbitrary positive label
+dimensions. Any binary packing fitting those dimensions gives a lower bound.
+Each proper cut gives an upper bound using the original crossing dimensions.
+The Python method [`partition_rank_bounds()`](../src/arithmetic_tensor_geometry/product.py)
+searches for a packing in batches. Its greedy choices may leave a gap.
+The Lean theorems justify the bounds for valid packings. The Python
+implementation is tested independently.
+
+[PartitionPath](PartitionPath.lean) proves that the path with dimensions
+$4,2,4$ has partition rank $2^n$ and slice rank $4^n$. The gap is strict
+for every positive power. [Finite checks](../tests/test_four_partition.py)
+cover all 2,048 simple families of shared binary supports, the path,
+incompatible flattenings and a three-letter diagonal over $\mathbb F_2$.
+These are exact decompositions. Mixed arithmetic errors and four-site
+flat evaluations remain open here.

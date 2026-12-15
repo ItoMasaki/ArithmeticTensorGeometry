@@ -42,6 +42,48 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.0　4点配置における2対2カットと分割ランク下界
+
+**4点を経路状につなぎ、辺ごとに順に $4,2,4$ 通りの値を共有すると、分割ランクは $2$、スライスランクは $4$ です。** [Lean の経路例](lean/PartitionPath.lean) は、任意の $n$ 乗でもそれぞれ $2^n$ と $4^n$ になることを証明します。中央の辺だけを横切る $01\mid23$ では、中央の値を固定するだけで左右が分離します。
+
+```python
+from arithmetic_tensor_geometry import SharedIndex, SharedProduct
+
+path = SharedProduct([(0, 0), (1, 0), (1, 1), (0, 1)], [
+    SharedIndex((0, 1), 4), SharedIndex((1, 2), 2), SharedIndex((2, 3), 4),
+])
+print([path.cut_rank([i]) for i in range(4)])                # [4, 8, 8, 4]
+print([path.cut_rank([0, i]) for i in (1, 2, 3)])            # [2, 32, 16]
+print(path.partition_rank_bounds())                         # (2, 2)
+print(path.power(10).partition_rank_bounds())               # (1024, 1024)
+```
+
+### 項ごとに異なるカットを許す
+
+[分割ランク](lean/PartitionBase.lean) $\operatorname{prank}(X)$ は次の分解に必要な項数 $r$ の最小値です。各 $L_j$ は空集合でも全体でもない集合です。
+
+$$
+X(x)=\sum_{j=1}^r f_j(x_{L_j})g_j(x_{L_j^c}).
+$$
+
+左右を入れ替えると、[全7通り](lean/PartitionFour.lean) は1対3の4通りと、2対2の $01\mid23,02\mid13,03\mid12$ です。スライスランクでは1対3だけを許します。対して `cut_rank(left)` は [一つのカットに固定した行列ランク](lean/PartitionFixed.lean) です。例えば $X_{abcd}=\mathbf{1}_{a=b}\mathbf{1}_{c=d}$ は $01\mid23$ の1項で書けますが、各軸の次元を $d_0$ とすると $02\mid13$ の行列ランクは $d_0^2$ になります。
+
+### 共有ラベル積の上下界
+
+共有範囲 $S_j$ のラベルが $t_j$ ビットの積を $Y$ とし、各カットをまたぐビット数の最小値を $m$ とします。[定理 `target_bounds`](lean/PartitionTarget.lean) は、有理数上で任意の $n\ge 0$ に対し次を示します。
+
+$$
+2^{\lceil nm/3\rceil}\ \le\ \operatorname{prank}(Y^{\otimes n})\ \le\ 2^{nm}.
+$$
+
+下界には、[任意の体でサイズ $d$ の対角テンソルの分割ランクが $d$ になること](lean/PartitionDiagonal.lean) を使います。1ビットを全点で一致させるには、連結な共有範囲を最大3つ選べば十分です。使用済みのビットを除きながらこの操作を繰り返すと、[少なくとも $\lceil nm/3\rceil$ ビット](lean/PartitionGreedy.lean) を確保できます。よりよい割り当てで $p$ ビットを確保できれば下界は $2^p$ に上がります。
+
+`SharedProduct` と `ExactSharedProduct` の [`partition_rank_bounds()`](src/arithmetic_tensor_geometry/product.py) は、4点の積に対して密な配列を作らずに整数の組（下界、上界）を返します。下界の探索では各ラベルの次元を個別に2の冪へ切り下げ、上界では元の次元を使います。貪欲に割り当てるため、上下界が離れている場合は正確なランクが未確定です。
+
+今回の対象は誤差のない分解です。4点配置で混合誤差を許す場合や、一般のモジュラー比較に対する平坦評価は今後の課題です。
+
+[証明の構成](lean/README.md#four-site-partition-rank-v080) ・ [独立検算](tests/test_four_partition.py)
+
 ## v0.7.7　3点配置における全共有範囲に共通する平坦評価
 
 **1〜3点の配置を固定すると、一つの評価関数 $H$ が、すべての有限な共有範囲の族に対して同時に使えます。** [`three_common_flat`](lean/GeoThreeFlat.lean) は、v0.7.6 で族ごとに得た存在定理を次の形に強めます。$\delta=\Delta(V)$ を全体の幅とします。
@@ -751,7 +793,7 @@ print(sp.diff(w, a))                   # 3/2
 print(evaluate(w.subs(a, sp.sqrt(2)), digits=80))
 ```
 
-`cost_exact()` は凸包の半周長、`projected_cost_exact()` は分割ランクの積分から同じ値を導きます。`convex_hull_exact`、`half_perimeter_exact`、`diameter_exact` は座標だけでも使えます。
+`cost_exact()` は凸包の半周長、`projected_cost_exact()` は各カットの行列ランクの対数の積分から同じ値を導きます。`convex_hull_exact`、`half_perimeter_exact`、`diameter_exact` は座標だけでも使えます。
 
 - 整数、`Fraction`、`Decimal`、`sp.Rational`、`sp.sqrt` などを利用できます。小数の 0.1 を厳密に指定するには `Decimal("0.1")` または `sp.Rational(1, 10)` を使ってください。`float` は格納済みの二進数を有理数に変換します。
 - 変数を使う場合は、点の順序や向きを判定できる仮定を指定してください。順序が決まらないときは `ValueError` を返します。代入する値も仮定を満たす必要があります。
@@ -777,9 +819,9 @@ print(code.cost_exact())              # 2*sqrt(2)*log(3)/log(2)
 print(code.cost(digits=80))           # 4.482950928745271...
 ```
 
-各点の群は巡回群の直積で指定します。たとえば `moduli=[2, (3, 2)]` は、第 1 点に $\mathbb Z/2$、第 2 点に $\mathbb Z/3\times\mathbb Z/2$ を置き、生成元を 3 成分の整数列で与えます。`offset=(0, 1, 0)` を渡すとアフィン剰余類を扱えます。平行移動では分割ランクもコストも変わりません。`AbelianCode.from_shared_product(y)` で共有添字の積も同じ基底の符号に変換できます。
+各点の群は巡回群の直積で指定します。たとえば `moduli=[2, (3, 2)]` は、第 1 点に $\mathbb Z/2$、第 2 点に $\mathbb Z/3\times\mathbb Z/2$ を置き、生成元を 3 成分の整数列で与えます。`offset=(0, 1, 0)` を渡すとアフィン剰余類を扱えます。平行移動では各カットの行列ランクもコストも変わりません。`AbelianCode.from_shared_product(y)` で共有添字の積も同じ基底の符号に変換できます。
 
-部分群 $C$ を指定すると、原論文の付録 A に従って次の式で分割ランクを求めます。
+部分群 $C$ を指定すると、原論文の付録 A に従って次の式でカット $S$ の行列ランクを求めます。
 
 $$
 r_C(S)=\frac{|\pi_S C|\,|\pi_{S^c} C|}{|C|}.
