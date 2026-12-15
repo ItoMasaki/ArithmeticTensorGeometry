@@ -1258,3 +1258,121 @@ test in general remains a separate problem.
 [Independent tests](../tests/test_geometry_cuts.py) use integer elimination
 on small cut matrices, check the line formula for tied coordinates,
 and compare the two branch prices above with a selector bit.
+
+## Wordwise comparisons (v0.7.1)
+
+For a fixed finite set of sites on the real line, let $W(S)$ be the range
+of a nonempty support $S$ and let $\delta=W(\mathrm{univ})>0$.
+[GeoLineFlat](GeoLineFlat.lean) gives a single monotone evaluation
+`lineValue z` for **all** finite families on the given placement $z$.
+It realizes both $T$ and $R$ from the previous section. The corresponding
+`lineFlat` has scale $\delta$. Ties, zero-width labels and repeated
+supports are allowed. The supply index type must be nonempty.
+
+| Lean result | Scope |
+| --- | --- |
+| [target_quote](GeoTarget.lean) | The demand has ordered endpoints for the chosen cuts. The supply can use a different family. |
+| [supply_quote](GeoSumTest.lean) | Each demand word, including its global tag, admits ordered endpoints. The supply family is unrestricted. |
+| [line_target](GeoTarget.lean), [line_supply](GeoSumTest.lean) | Both comparisons hold on every line of positive range. |
+| [target_of_ranges](GeoRanges.lean) | A line realizes the given label widths with total range at most $\delta$. |
+| [two_target](GeoTwo.lean), [star_target](GeoTarget.lean) | Any two nonempty supports, or any number of pairs with a common endpoint, for arbitrary cut weights. |
+| [chain_flat](GeoChain.lean) | A finite family of nonempty supports totally ordered by inclusion, for arbitrary cut weights. |
+| [line_bound and star_bound](GeoTargetBound.lean) | Mixed-error high-precision lower bounds for line ranges and Hilbert star lengths. |
+
+Here cut weights are nonnegative and vanish on trivial cuts, as in
+`Cuts`. The last two lower bounds still assume positive label widths,
+`Active`, nontrivial sites, even radix at least two, dimension growth,
+the ordinary spectral bound and rated noise. The line evaluation is on
+based dyadic tensors for a fixed site set. Full spectral laws on arbitrary
+rational tensors and general modular spectral flats remain open.
+
+### A common matrix for different cuts
+
+For every demand label $U_i$, choose two readers $a_i,b_i\in U_i$.
+[Oriented](GeoLineEnds.lean) means that every positive-weight cut $L$
+splitting $U_i$ has $a_i\in L$ and $b_i\notin L$. Minima and maxima work
+on a line. For a star, [fold complementary cuts](GeoStar.lean) towards
+its center without changing any width. A chain of supports admits a line
+realization preserving the full width as well. For just two supports a
+smaller total range suffices for the target inequality because
+[`sumPrice` is nondecreasing in the positive scale](GeoRanges.lean).
+
+[GeoEndpoints](GeoEndpoints.lean) sums out the other readers by exact
+local maps. Every consistent assignment has exactly one extension.
+[GeoRead](GeoRead.lean) uses the first endpoint for the row and the
+second for the column. If the readers coincide, an equality mask adds
+the same identity factor to both sides. For $m$ copies of the demand
+this gives an identity of size $2^{mD}$ where $D=\sum_i t_i$.
+
+[GeoWords](GeoWords.lean) expands $n$ supply copies by branch words
+$w\in I^n$. Write $c_L(S)$ for the crossing indicator. For each word
+the factorization through cut $L$ uses the following number of bits
+before counting copies of the restriction.
+
+$$
+B_L(w)=m\sum_i t_i(1-c_L(U_i))+nk+\sum_{j=1}^n x_{w_j}c_L(S_{w_j}).
+$$
+
+The first term transmits a missing row or column coordinate when the
+endpoints lie on the same side. [GeoPorts](GeoPorts.lean) proves there
+is exactly one consistent choice at each live entry. [GeoRoute](GeoRoute.lean)
+applies the cut factorization without increasing the height budget for
+these extra coordinates. Choose a cut for each word with $B_L(w)$ at
+most its weighted mean. With $T=\sum_i t_i W(U_i)$, [GeoWordCost](GeoWordCost.lean)
+then gives
+
+$$
+\sum_w 2^{B_{L(w)}(w)}
+\le 2^{m(D-T/\delta)} 2^{nR(x,k)/\delta}.
+$$
+
+All words contribute to one matrix. [GeoWordRank](GeoWordRank.lean)
+uses the robust identity estimate **after** summation, so the approximation
+errors are only required for the original witness. For $J$ restriction
+copies and factor height $h$, [GeoFinite](GeoFinite.lean) cancels the
+common dimension factor and obtains
+
+$$
+2^{mT/\delta}\le 4(2+2h)\,|J|\,2^{nR(x,k)/\delta}
+$$
+
+at positive accuracy exponent $q$ with $4\cdot 2^{mD}\le 2^q$.
+Taking $m=n$ and applying [GeoGrowth](GeoGrowth.lean) proves the
+target inequality for the modular order.
+
+### Extracting a product from a direct sum
+
+For a comparison with another supply on the left, group its words
+by the histogram of their branch and selector symbols. With alphabet
+size $p$, there are at most $(n+1)^p$ histograms. [GeoTypes](GeoTypes.lean)
+selects a group of largest total weight and rounds its size down to a
+power of two. The total loss is at most $2(n+1)^p$. The new tag
+selects a word, and a common permutation matches the data positions
+at every site. [GeoExtract](GeoExtract.lean) proves equality on all
+entries, including inconsistent inputs.
+
+[GeoMenuSize](GeoMenuSize.lean) and [GeoSelect](GeoSelect.lean) control
+the height and precision required to apply the finite inequality with
+$m=1$ to this growing product. The extra cost is linear in $n$ in
+the exponents. The polynomial factor disappears by `growth_poly`.
+The global tag needs ordered endpoints too. This explains the stronger
+hypothesis in `supply_quote`. Taking the infimum over the original cut
+value and all dominating supply prices gives `lineValue`.
+
+### Examples and scope
+
+[GeoAdjacent](GeoAdjacent.lean) revisits the adjacent pairs on $0,1,2$.
+With two bits per branch and no selector, the new evaluation gives
+$4$ while the sum of cut prices gives $2\log_2 5$.
+
+[GeoTriangleGap](GeoTriangleGap.lean) compares three bits of demand on
+each of the three edges with six bits on each supply branch and no
+selector. Every line passes the numerical inequality. On the unit
+equilateral triangle it would require $9\le(3/2)\log_2 48$, which is
+false. This shows the limits of using just the line inequalities.
+The example asserts no modular comparison between those tensors.
+
+[Independent tests](../tests/test_geometry_words.py) contract signed
+local maps to an identity matrix, check the word estimates with integer
+weights and verify tag extraction and permutation on all local inputs
+of a small example.

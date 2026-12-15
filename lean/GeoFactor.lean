@@ -33,12 +33,15 @@ private def halves (L : Finset ι) (a : Key B) :
     funext i
     by_cases hi : i ∈ L <;> simp [mix,hi]
 
-theorem factor (Z : Minor L X α) (W : Blocks L Y β)
+omit [DecidableEq α] in
+/-- The rank upper bound uses only the row and column readings, with
+no requirement that the output contain an identity minor on this cut. -/
+theorem factor_mix (row col : α → Key A) (W : Blocks L Y β)
     (f : Maps A B J) (bound : Bounded K f) (size : Fintype.card (Key B) ≤ 2^k) :
     ∃ F G : α → J × β → ℚ,
       (∀ u p, Height (Fintype.card ι*K + k) (F u p)) ∧
       (∀ v p, Height (Fintype.card ι*K + k) (G v p)) ∧
-      ∀ u v, run f Y (mix L (Z.row u) (Z.col v)) = ∑ p, F u p * G v p := by
+      ∀ u v, run f Y (mix L (row u) (col v)) = ∑ p, F u p * G v p := by
   classical
   cases isEmpty_or_nonempty (Key B) with
   | inl h =>
@@ -49,9 +52,9 @@ theorem factor (Z : Minor L X α) (W : Blocks L Y β)
     let U := {u : Key B // ∀ i ∉ L, u i = a i}
     let V := {v : Key B // ∀ i ∈ L, v i = a i}
     let P (u : α) (j : J) (y : U) :=
-      ∏ i, if i ∈ L then f i j (Z.row u i) (y.val i) else 1
+      ∏ i, if i ∈ L then f i j (row u i) (y.val i) else 1
     let Q (v : α) (j : J) (z : V) :=
-      ∏ i, if i ∈ L then 1 else f i j (Z.col v i) (z.val i)
+      ∏ i, if i ∈ L then 1 else f i j (col v i) (z.val i)
     let F (u : α) (p : J × β) := ∑ y : U, P u p.1 y * W.left y.val p.2
     let G (v : α) (p : J × β) := ∑ z : V, Q v p.1 z * W.right z.val p.2
     refine ⟨F,G,?_,?_,?_⟩
@@ -87,7 +90,7 @@ theorem factor (Z : Minor L X α) (W : Blocks L Y β)
       refine sum_congr rfl fun y _ => ?_
       conv_rhs => rw [sum_comm]
       refine sum_congr rfl fun z _ => ?_
-      have hprod : (∏ i, f i j (mix L (Z.row u) (Z.col v) i)
+      have hprod : (∏ i, f i j (mix L (row u) (col v) i)
           (halves L a (y,z) i)) = P u j y * Q v j z := by
         unfold P Q
         rw [← prod_mul_distrib]
@@ -99,5 +102,14 @@ theorem factor (Z : Minor L X α) (W : Blocks L Y β)
       refine sum_congr rfl fun i _ => ?_
       ring
 
+theorem factor (Z : Minor L X α) (W : Blocks L Y β)
+    (f : Maps A B J) (bound : Bounded K f) (size : Fintype.card (Key B) ≤ 2^k) :
+    ∃ F G : α → J × β → ℚ,
+      (∀ u p, Height (Fintype.card ι*K + k) (F u p)) ∧
+      (∀ v p, Height (Fintype.card ι*K + k) (G v p)) ∧
+      ∀ u v, run f Y (mix L (Z.row u) (Z.col v)) = ∑ p, F u p * G v p :=
+  factor_mix Z.row Z.col W f bound size
+
+#print axioms factor_mix
 #print axioms factor
 end ATG.Geo

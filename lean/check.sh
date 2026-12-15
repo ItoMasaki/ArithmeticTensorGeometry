@@ -121,7 +121,11 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoIntegrate GeoMean GeoRadial GeoEuclidean GeoGaussian
          GeoNormal GeoConvex GeoGeometry GeoIsometry GeoHull
          GeoHilbert GeoSpan GeoEnvelope GeoInvariant GeoTransport
-         GeoJensen GeoExtension GeoTransfer GeoMismatch GeoMain)
+         GeoJensen GeoExtension GeoTransfer GeoMismatch GeoMain
+         GeoEndpoints GeoGrowth GeoWords GeoWordCost GeoLineEnds GeoStar
+         GeoRead GeoPorts GeoRoute GeoWordRank GeoFinite GeoTarget
+         GeoExtract GeoTypes GeoMenuSize GeoSelect GeoSumTest GeoLineFlat
+         GeoAdjacent GeoRanges GeoTwo GeoChain GeoTriangleGap GeoTargetBound)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

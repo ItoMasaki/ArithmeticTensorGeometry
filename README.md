@@ -42,19 +42,31 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.7.1　直線上の平坦評価と分岐ごとのカット選択
+
+直線上に有限個の点を置き、各共有範囲の幅を最大座標と最小座標の差とします。全体の幅 $\delta$ が正なら、**任意の非空の共有範囲を同時に扱う評価** [`lineValue`](lean/GeoLineFlat.lean) を構成できます。幅の異なる範囲、重複する範囲、同じ座標の点を含んでいても構いません。
+
+- [`line_target`](lean/GeoTarget.lean) と [`line_supply`](lean/GeoSumTest.lean) の両方を証明し、指定スケール $\delta$ の `Precision.Flat` を構成しました。供給のテンソル冪を分岐列に分け、列ごとにカットを選びます。各列の分解を同じ行列にまとめてから、二種類の誤差を含むランク下界を一度だけ適用します。
+- [直線上の3点](lean/GeoAdjacent.lean) $0,1,2$ で隣接する2辺をそれぞれ2ビットとした直和の価格は $4$ です。従来のカット評価の和は $2\log_2 5$ でした。
+- 一般の非負カット重みでも、[入れ子の共有範囲](lean/GeoChain.lean) では `Flat` が得られます。[星形の辺](lean/GeoStar.lean) と [任意の2つの共有範囲](lean/GeoTwo.lean) では `TargetTest` を証明しました。[直線と星形の高精度下界](lean/GeoTargetBound.lean) では既存のスペクトル・成長・誤差条件を引き継ぎます。
+
+**残る課題**　任意のヒルベルト空間配置での `TargetTest` は未証明です。[正三角形の数値例](lean/GeoTriangleGap.lean) は、直線配置で得られる価格不等式だけでは一般の場合を導けないことを示します。
+
+[定理と証明の詳細](lean/README.md#wordwise-comparisons-v071) ・ [行列と分岐列の独立検算](tests/test_geometry_words.py)
+
 ## v0.7.0　共有ビットの平均幅とテンソル配置の幾何
 
 有限個の点を任意の実内積空間に置き、点集合 $S$ の幅 $W(S)$ を、点の張る有限次元部分空間での標準ガウスベクトル $G$ から定義します。
 
-$
+$$
 W(S)=\sqrt{2\pi}\,\mathbb E\max_{i\in S}\langle G,p_i\rangle.
-$
+$$
 
 - [ガウス分布と射影](lean/GeoNormal.lean) を構成し、[2点では距離、3点では三角形の周長の半分](lean/GeoGeometry.lean) になることを証明しました。[凸包](lean/GeoHull.lean) の内部や境界に点を加えても幅は変わりません。
 - 有限の脚集合上のダイアディックテンソル $X$ に対し、モジュラー比較で $X$ から得られる共有ビットの積の価値の上限を [評価値](lean/GeoEnvelope.lean) としました。共有範囲 $S_i$ ごとに $t_i$ ビットを持つ積自体では、値が $\sum_i t_i W(S_i)$ に一致します。[点間距離への依存、同時凸性、非負斉次性](lean/GeoInvariant.lean) と [各点の移動に伴う変化の上界](lean/GeoTransport.lean) を証明しました。
 - [高精度下界への接続](lean/GeoMain.lean) では、全体の幅 $\delta>0$ に対し、各共有範囲の幅が $0$ または $\delta$ のときに `Precision.Flat` を構成しました。すべて $\delta$ なら、既存のスペクトル・成長・誤差条件のもとで、偶数基数の混合誤差に対する下界が従います。
 
-**未証明の範囲**　一般の配置では、スケールを $\delta$ とした `Flat` の存在を [2種類の比較不等式](lean/GeoExtension.lean) と同値にしました。[高精度下界](lean/GeoTransfer.lean) に必要なのはそのうち1種類です。単純なカット評価の和では [直線上の3点で直和の式が破れる](lean/GeoMismatch.lean) ため、別の議論が必要です。論文の任意次元のモジュラー・スペクトル平坦空間の存在定理と、一般の有理テンソルに対するスペクトル汎関数の全公理は未証明です。
+**v0.7.0 時点の課題**　一般の配置では、スケールを $\delta$ とした `Flat` の存在を [2種類の比較不等式](lean/GeoExtension.lean) と同値にしました。[高精度下界](lean/GeoTransfer.lean) に必要なのはそのうち1種類です。単純なカット評価の和では [直線上の3点で直和の式が破れる](lean/GeoMismatch.lean) ため、別の議論が必要です。論文の任意次元のモジュラー・スペクトル平坦空間の存在定理と、一般の有理テンソルに対するスペクトル汎関数の全公理は未証明です。
 
 [証明の構成と仮定](lean/README.md#geometric-evaluations-v070) ・ [独立した行列ランク検算](tests/test_geometry_cuts.py)
 
