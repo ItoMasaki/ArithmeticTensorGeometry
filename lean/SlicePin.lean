@@ -35,12 +35,17 @@ theorem mem_core (S : I → Finset ι) (p : I) (i : ι) :
 
 variable [DecidableEq ι] [Fintype I] [DecidableEq I]
 
-theorem pin (S : I → Finset ι) (d : I → ℕ) (hd : ∀ p, 0 < d p) :
-    ∃ e : (i : ι) → (labels (core S) d).axis i → (labels S d).axis i,
+theorem pin_injective (S : I → Finset ι) (d : I → ℕ) (hd : ∀ p, 0 < d p) :
+    ∃ e : (i : ι) → (labels (core S) d).axis i ↪ (labels S d).axis i,
       ∀ x, (labels S d).entries (fun i => e i (x i)) = (labels (core S) d).entries x := by
   let e (i : ι) (u : Readings (core S) d i) : Readings S d i :=
     fun p _ => if h : i ∈ core S p then u p h else ⟨0,hd p⟩
-  refine ⟨e,fun x => ?_⟩
+  have inj (i : ι) : Function.Injective (e i) := by
+    intro u v h
+    funext p hp
+    have sub : core S p ⊆ S p := by unfold core; split <;> simp
+    simpa only [e,dif_pos hp] using congrFun (congrFun h p) (sub hp)
+  refine ⟨fun i => ⟨e i,inj i⟩,fun x => ?_⟩
   have iff : Agree S d (fun i => e i (x i)) ↔ Agree (core S) d x := by
     constructor
     · intro h p i j hi hj
@@ -52,8 +57,15 @@ theorem pin (S : I → Finset ι) (d : I → ℕ) (hd : ∀ p, 0 < d p) :
         have b : j ∈ core S p := by rwa [core,if_pos large]
         simpa only [e,dif_pos a,dif_pos b] using h p i j a b
       · simp [e,core,large]
-  change (if Agree S d _ then _ else _) = (if Agree (core S) d x then _ else _)
+  change (if Agree S d (fun i => e i (x i)) then _ else _) =
+    (if Agree (core S) d x then _ else _)
   simp only [iff]
+
+theorem pin (S : I → Finset ι) (d : I → ℕ) (hd : ∀ p, 0 < d p) :
+    ∃ e : (i : ι) → (labels (core S) d).axis i → (labels S d).axis i,
+      ∀ x, (labels S d).entries (fun i => e i (x i)) = (labels (core S) d).entries x := by
+  obtain ⟨e,he⟩ := pin_injective S d hd
+  exact ⟨fun i => e i,he⟩
 
 theorem core_card (S : I → Finset ι) (d : I → ℕ) (i : ι) :
     Fintype.card ((labels (core S) d).axis i) =
@@ -74,6 +86,7 @@ theorem core_card (S : I → Finset ι) (d : I → ℕ) (i : ι) :
 
 #print axioms core_shared
 #print axioms mem_core
+#print axioms pin_injective
 #print axioms pin
 #print axioms core_card
 end ATG.Slices

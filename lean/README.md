@@ -1456,3 +1456,99 @@ stability theorem.
 identity, a private-letter counterexample to using the raw dimensions,
 a nonzero projection residual, a mixed equality case and the triangle
 word counts for powers zero through eight.
+
+## Integer annihilators (v0.7.3)
+
+At one site write the $r$ one-variable factors as columns of
+$F\in\mathbb Q^{D\times r}$. The Lean family `f j a` denotes the entry
+in column $j$ at coordinate $a$. [Height](ModHeight.lean) $h$ means
+$|F_{aj}|\le 2^h$ and $2^h F_{aj}\in\mathbb Z$ for every entry.
+In [SmallKernel](SmallKernel.lean) we use
+
+$$
+W=\operatorname{span}_{\mathbb R}
+  \{v\in\{-1,0,1\}^D:F^\top v=0\},
+\qquad s=\dim(\mathbb R^D/W).
+$$
+
+`smallSpan_annihilates` shows that $W$ lies in the real kernel.
+[small_basis](SmallBasis.lean) extracts $D-s$ independent integer
+generators of $W$. The inclusion can be strict. A single column
+$(1,2,4,8,16)^\top/4$ has $h=2$ and distinct binary subset sums,
+so the only ternary annihilator is zero.
+
+### Counting in the quotient
+
+[SmallCoordinates](SmallCoordinates.lean) selects $s$ coordinate vectors
+whose images form a basis modulo $W$. On these coordinates the map
+$u\mapsto 2^h F^\top u$ on the binary cube is injective. A collision
+gives a ternary difference in $W$ supported on the selected coordinates,
+so the difference vanishes.
+
+For each column, shift every subset sum by the sum of the magnitudes
+of its negative entries after scaling and restriction. A scaled entry
+$z$ contributes $\max(z,0)$ if selected and $\max(-z,0)$ otherwise.
+Each contribution is in $[0,2^{2h}]$. Thus [binary_code](SmallImage.lean)
+and [smallCodim_count](SmallCount.lean) give
+
+$$
+2^s\le (s\,2^{2h}+1)^r .
+$$
+
+Write $L(t)=\lceil\log_2 t\rceil$ for $t\ge1$ and $L(0)=0$.
+[smallCodim_le](SmallBound.lean) bounds $s$ by the smaller of
+
+$$
+r(2h+L(D+1)),\qquad 2r(2h+L(r)+1).
+$$
+
+The first bound uses $s\le D$. For the [second bound](SmallGrowth.lean),
+take $r>0$, $m=\lfloor s/r\rfloor$ and $b=2h+L(r)$. The count implies
+$2^m\le (m+1)2^b$, forcing $m<2(b+1)$. For $r=0$ the original count gives
+$s=0$. The standalone estimate `smallCodim_le_bits` uses
+$r(2h+L(D)+1)$. For a single factor of height zero, `smallCodim_single`
+gives $s\le1$.
+
+### A product of integer tests
+
+For a tensor $X$ and vectors $v_i$, the contraction is
+
+$$
+C_X(v)=\sum_x X(x)\prod_i v_i(x_i).
+$$
+
+[SmallCancel](SmallCancel.lean) shows that the contraction of a mixed
+slice sum vanishes if each $v_i$ annihilates the local one-variable
+factors. The other factors need only be invariant under updates at $i$.
+
+To keep a nonzero contraction of an isotropic demand, let $P_i$ be the
+[orthogonal projection](SmallProjector.lean) with kernel $W_i$.
+Its trace is $s_i$. Suppose every product of ternary annihilators gives
+zero. By [multilinearity](SmallSpan.lean), the same holds for products
+of vectors from the spans $W_i$. Each row of $I-P_i$ lies in $W_i$.
+[SmallRebuild](SmallRebuild.lean) reconstructs any tensor in the common
+kernel using these rows. It must therefore be orthogonal to the demand.
+[generator_cover](SmallCover.lean) now applies the v0.7.2 projection
+inequality, giving $1\le\sum_i s_i/D_i$.
+
+Consequently, if $\sum_i s_i/D_i<1$, [survives_codim](SmallSurvival.lean)
+gives a product of actual ternary annihilators detecting the demand.
+`survives_height` uses the explicit bounds above and allows different
+heights at different sites. [SmallIntegral](SmallIntegral.lean) transfers
+the contraction back to the rationals. On a tensor of height zero its
+value is an integer with magnitude at most the number of input keys.
+
+For a power of a shared-label tensor, [pin_embedding](SmallEmbed.lean)
+selects the reduced axes. [Extension by zero](SmallExtend.lean) returns
+the integer vectors to the original axes without changing the contraction.
+[separate_slices](SmallDemand.lean) applies the dimension test using
+$D_i^n$, where $D_i$ counts only shared letters. It gives $C_Y(v)=0$
+on the slice sum and $C_X(v)=k$ on the demand with
+$1\le |k|\le\prod_i D_i^n$.
+
+For the three-bit demand on the triangle and $R=\sum_i r_i$,
+[triangle_witness](SmallTriangle.lean) gives the sufficient condition
+$(2h+6n+1)R<64^n$. The [independent tests](../tests/test_small_annihilators.py)
+include $n=h=1$ with one slice per direction and a demand contraction
+of one. Excluding a modular comparison still requires controlling both
+error terms under the contraction.

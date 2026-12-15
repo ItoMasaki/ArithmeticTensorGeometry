@@ -129,7 +129,10 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoAdjacent GeoRanges GeoTwo GeoChain GeoTriangleGap GeoTargetBound
          SliceBase SlicePin SliceSelect SliceSites SliceGram SlicePower
          SliceProjector SliceTrace SliceAction SliceLoss SliceLower
-         SliceUpper SliceCount SliceExact SliceThree SliceWordChoice SliceWords SliceTriangle)
+         SliceUpper SliceCount SliceExact SliceThree SliceWordChoice SliceWords SliceTriangle
+         SmallCoordinates SmallImage SmallKernel SmallCount SmallGrowth SmallBound SmallBasis
+         SmallSpan SmallCancel SmallProjector SmallRebuild SmallCover SmallIntegral
+         SmallSurvival SmallEmbed SmallExtend SmallDemand SmallTriangle)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done
