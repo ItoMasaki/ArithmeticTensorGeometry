@@ -134,7 +134,8 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          SmallSpan SmallCancel SmallProjector SmallRebuild SmallCover SmallIntegral
          SmallSurvival SmallEmbed SmallExtend SmallDemand SmallTriangle
          MixedContract MixedLower MixedLabels MixedWords MixedSize
-         MixedTriangle MixedGrowth MixedObstruction)
+         MixedTriangle MixedGrowth MixedObstruction
+         GeoSiteBits GeoSitePrice GeoThreeTarget GeoThreeBound GeoThreeExample)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

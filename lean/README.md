@@ -1632,3 +1632,77 @@ the eventual success required by `Rel`. The proof uses no assumption
 of a general three-site `TargetTest` or `Flat`. [Independent tests](../tests/test_mixed_triangle.py)
 check both errors, the strict precision threshold, signed dyadic maps,
 the word count and the growth estimate using exact arithmetic.
+
+## Three-site target test (v0.7.5)
+
+[GeoThreeTarget](GeoThreeTarget.lean) proves `three_target P S small`
+for any nonempty site type of cardinality at most three, any cut system
+`P` and any finite nonempty family of subsets `S`. For different demand
+and supply families, `three_quote` gives
+
+$$
+\operatorname{target}(T,t)\le\operatorname{supply}(S,x,k)
+\implies A\le Q,\qquad
+A=\sum_a t_a\Delta(T_a),\quad Q=P.\mathrm{quoteSupply}(S,x,k).
+$$
+
+For $\delta=\Delta(V)>0$, $Q=\delta\log_2(\sum_i 2^{x_i\Delta(S_i)/\delta})+k\delta$.
+For $\delta=0$, all widths vanish, and the maximum in the zero-scale
+definition gives $Q=A=0$. Empty, private and repeated labels are allowed.
+
+### From word costs to one mixed inequality
+
+Every positive cut separates some sites. On at most three sites, the
+cut or its complement is a singleton, and both sides have the same
+crossing predicate on every subset. The more general `singleton_quote`
+only requires this predicate agreement for positive cuts. It applies
+on larger sets whenever `Cuts.SingletonCuts` holds.
+
+Put $B=\sum_a t_a$ and let $D_i$ be the pinned local dimension of one
+copy of the dyadic demand. [GeoSiteBits](GeoSiteBits.lean) proves
+
+$$
+D_i\, 2^{\operatorname{missing}(\{i\},T,t)} = 2^B .
+$$
+
+For each supply word of length $n$, use the cut from
+[GeoWordCost](GeoWordCost.lean) with demand power $m$. Replace this cut
+by a matching singleton $i$. Multiplying the [mixed lower bound](MixedWords.lean)
+by $2^{mB}$ now turns the denominator $D_i^m$ into exactly the missing-bit
+factor in the word cost. This keeps the choice of $i$ local to the word
+while testing the errors on the entire approximation. The remaining
+height factor has a common upper bound since $D_i^m\le 2^{mB}$.
+
+With height $H$, copy set $J$, at most $2^b$ readings at each powered
+supply axis and $\prod_i D_i^m<2^q$, [site_finite_price](GeoSitePrice.lean)
+gives, for $\delta>0$,
+
+$$
+2^{m A/\delta}\le \big(2(H+b)+m B+1\big)\, |J|\,2^{n Q/\delta}.
+$$
+
+Set $m=n$ and choose the accuracy multiplier $|V|B+1$ before receiving
+the height constant $K$ from `Rel`. This ensures the strict precision
+condition for all $n>0$. Both $H=Kn$ and the axis budget from `axis_size`
+are linear in $n$. [growth_real](GeoGrowth.lean) removes that factor
+and the subexponential copy count, giving $A\le Q$.
+
+### Consequences and scope
+
+[GeoThreeBound](GeoThreeBound.lean) transfers the comparison to Hilbert
+widths on nonempty supports, including coincident sites. Its `three_bound`
+specializes [high_precision](GeoTransfer.lean) under the same activity,
+positive-width, spectral, growth and noise assumptions. At positive total
+width `three_flat_iff_supply` reduces the existence of a prescribed-scale
+`Flat` to `SupplyTest`. The latter remains open for general three-site menus.
+On four sites a two-against-two cut need not agree with any singleton.
+
+[GeoThreeExample](GeoThreeExample.lean) recovers the v0.7.4 obstruction
+from the new theorem. It also compares five bits per edge with branches
+of eight, eight and twelve bits plus a two-bit selector. Every line
+passes by [lines_of_min](GeoTriangleGap.lean), as does the unit equilateral
+triangle by its twelve-bit branch. Singleton masses $(1,2,1)$ give edge
+widths $(3,3,2)$ and total width four. Here $Q=8+4\log_2 192<40=A$,
+so `menu_obstruction` rules out the modular comparison.
+[Exact tests](../tests/test_three_target.py) check the word estimates,
+the need for varying directions and the degenerate cases.

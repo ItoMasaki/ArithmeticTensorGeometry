@@ -8,7 +8,7 @@ open scoped Classical
 
 variable {ι I : Type} [Fintype ι] [DecidableEq ι]
 
-private theorem cross_compl (L s : Finset ι) : Cross Lᶜ s ↔ Cross L s := by
+theorem cross_compl (L s : Finset ι) : Cross Lᶜ s ↔ Cross L s := by
   simp only [Cross,mem_compl,not_not]
   exact and_comm
 
@@ -55,5 +55,6 @@ theorem star_oriented (P : Cuts ι) (c : ι) (b : I → ι) :
     · exact (hjL hc).elim
     · exact (mem_singleton.mp hj) ▸ hjL
 
+#print axioms cross_compl
 #print axioms star_oriented
 end ATG.Geo
