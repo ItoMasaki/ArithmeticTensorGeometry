@@ -1772,7 +1772,7 @@ For each fixed family, `three_flat_exists` and `three_hilbert_flat_exists`
 give a prescribed-scale Flat. At positive width this follows from
 `three_flat_iff_supply`. At zero width the constant zero map suffices.
 A single evaluation working simultaneously for all families on a
-fixed three-site placement is a further construction.
+fixed three-site placement is constructed in [v0.7.7](GeoThreeFlat.lean).
 
 [GeoSupplyExample](GeoSupplyExample.lean) compares two supplies on the
 same three edges. With left bits $(4,4,4)$ and selector ten, right bits
@@ -1781,3 +1781,77 @@ triangle pass. Widths $(3,3,2)$ give $L=20480>12288=R$, so
 `supply_obstruction` rules out the modular comparison.
 [Independent tests](../tests/test_three_supply.py) check the tagged
 extraction, the cost estimates and this gap using exact arithmetic.
+
+## Simultaneous flat evaluations (v0.7.7)
+
+[GeoThreeFlat](GeoThreeFlat.lean) proves `three_common_flat`. For every
+cut system $P$ on one to three sites, there is one function $H$ on all
+based dyadic tensors such that **every** finite nonempty family $S$
+admits a `Flat` with exactly this $H$ and scale $\Delta(V)$. The function
+is chosen before the arity, supports or bit counts. The following example
+evaluates a supply on $T$ using the Flat constructed for $S$.
+
+```lean
+import GeoThreeFlat
+open ATG.Geo ATG.Precision
+
+example {ι A B : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    [Fintype A] [DecidableEq A] [Nonempty A]
+    [Fintype B] [DecidableEq B] [Nonempty B]
+    (P : Cuts ι) (small : Fintype.card ι ≤ 3)
+    (S : A → Finset ι) (T : B → Finset ι) (x : B → ℕ) (k : ℕ) :
+    (threeFlat P small S).H (supply T x k) = P.quoteSupply T x k := by
+  rw [threeFlat_same P small S T]
+  exact (threeFlat P small T).on_supply x k
+```
+
+### Construction
+
+[GeoCommon](GeoCommon.lean) records a price $r$ on a tensor $Y$ as
+`Prescribed W Y r`, where $W$ assigns a width to every subset. The
+two constructors encode the product and supply formulas. The product
+may have no labels. A supply has at least one branch. Both allow
+empty, private and repeated supports. `CommonFlat W H` requires
+monotonicity, nonnegative values and agreement with every prescription.
+
+For $W=\Delta$, monotonicity of the raw cut value and its upper bound on
+supply prices settle comparisons with a product on the right. For a supply
+on the right, [v0.7.5](GeoThreeTarget.lean) and [v0.7.6](GeoThreeSupply.lean)
+provide the two cross-family inequalities. These arguments work whenever
+`Cuts.SingletonCuts` holds. They prove `OrderedPrices W`, including
+consistency when a tensor has several presentations.
+
+[GeoSupplyCover](GeoSupplyCover.lean) covers each $X$ by a diagonal
+supply with one branch for each coordinate tuple and one unused branch.
+The map places the coefficient at one site and checks the coordinate at
+every site. The unused branch handles empty axes. This exact dyadic
+comparison makes the upper set nonempty and bounds the lower set.
+[GeoCommonOrder](GeoCommonOrder.lean) then constructs
+
+$$
+H_-(X)=\sup(\{0\}\cup\{r:\exists Y\le X,\ \mathrm{Prescribed}(W,Y,r)\}),
+\qquad
+H_+(X)=\inf\{r:\exists Y\ge X,\ \mathrm{Prescribed}(W,Y,r)\}.
+$$
+
+These are the least and greatest common evaluations in pointwise order.
+[`OrderedPrices.between`](GeoCommonBounds.lean) characterizes the common
+evaluations as the monotone functions between them. For a single input
+$X$, any $r\in[H_-(X),H_+(X)]$ is attained by the function
+$Y\mapsto\max(H_-(Y),\min(r,H_+(Y)))$. The interval may collapse.
+At zero total width the only common evaluation is the zero function.
+
+### Geometry and checks
+
+[GeoCommonHilbert](GeoCommonHilbert.lean) extends Hilbert width by zero
+on the empty support. `hilbertFlatValue` uses $H_-$ and is invariant
+under equality of all pairwise distances, even across different ambient
+spaces. On at most three sites it dominates the earlier target-only
+`envelope`. It is defined by a supremum over modular comparisons and
+does not provide a numerical procedure for arbitrary tensors.
+
+[GeoCommonExample](GeoCommonExample.lean) evaluates the same function on
+three families at widths $(3,3,2)$, giving $40$, $20$ and $8$.
+[Independent tests](../tests/test_three_flat.py) check row selections,
+diagonal covers, equivalent cut representations and the extremal
+construction on a finite preorder.
