@@ -42,6 +42,48 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.3　4点配置におけるユークリッド距離の制約と交差カットの評価
+
+**実内積空間の任意の4点で、需要価格 $T$ と供給価格 $R$ の間に $T\le\sqrt{2}\,R$ が成り立つことを [Lean で証明しました](lean/GeoQuadHilbert.lean)。** 前提は需要側の共有ラベル積を供給側の直和から得られることです。両側の共有範囲は自由で、点の重複も許します。価格の定義は下の v0.8.2 にあります。
+
+4点を2組に分ける3通りについて、2組の距離の和を小さい順に $A\le B\le C$ とします。[四辺形の恒等式とトレミーの不等式](lean/GeoQuadDistance.lean) から
+
+$$
+C^2\le A^2+B^2,\qquad C\le\sqrt{2}\,B
+$$
+
+を得ます。この制約を使い、2対2カットを高々1種類に絞った [木の幅](lean/GeoQuadTree.lean) を構成しました。全体の幅を保ち、すべての部分集合の幅を元の $1/\sqrt{2}$ 以上、元の幅以下に保てます。[正方形ではこの木による近似に $\sqrt{2}$ が必要](lean/GeoQuadSharp.lean) です。任意の配置と共有範囲で係数1の `TargetTest` が成立するかは未解決です。
+
+v0.8.2 のハミング正方形で価格が逆転した例についても、同じ需要と供給を任意の実内積空間の4点に置くと、選択用ビットを加える前の供給価格 $R_0$ だけで [$1034T\le1025R_0$](lean/GeoQuadClifford.lean) が成り立ちます。
+
+### 対角線の交差による補正
+
+線分 $02$ と $13$ が交わるとき、[全体の幅は外周の長さの半分](lean/GeoQuadConvex.lean) です。対角線 $D$ ごとに、その2点だけで共有する需要ビット数と、その2点を含む3点共有の需要ビット数の半分を足して $L_D$ とします。全点共有は加えません。$d_{ij}$ を2点間の距離とすると、[交差による加算項](lean/GeoQuadCrossing.lean) は次のように評価できます。
+
+$$
+T\le R+
+\bigl(d_{02}+d_{13}-\max\{d_{01}+d_{23},d_{03}+d_{12}\}\bigr)
+\min\{L_{02},L_{13}\}.
+$$
+
+したがって、片方の対角線の両端を一緒に使う需要が全点共有に限られていれば **$T\le R$** です。もう片方の対角線、その対角線を含む3点共有、外周の4辺を自由に組み合わせられます。供給側には制限がありません。同じ条件を満たす共有範囲の族について、[`TargetTest` と高精度誤差下の漸近下界](lean/GeoQuadBoundary.lean) も証明しました。
+
+### 平面での厳密計算
+
+`four_site_bound_exact` は4点の平面座標から配置ごとの係数、カットの重み、各部分集合に対する木の幅を計算します。`crossing_penalty` は最小の2対2カット重みが0のときに使えます。点番号は入力順です。
+
+```python
+from arithmetic_tensor_geometry import four_site_bound_exact
+
+q = four_site_bound_exact([(0, 0), (3, 0), (3, 4), (0, 4)])
+print(q.opposite_sums, q.factor)              # (6, 8, 10) 5/4
+print(q.scale, q.tree_width([0, 2]))         # 7 4
+print(q.crossing_penalty([([0, 2], 9)]))    # 0
+print(q.crossing_penalty([([0, 2], 9), ([1, 2, 3], 3)]))  # 3
+```
+
+[証明と係数の計算式](lean/README.md#euclidean-four-site-prices-and-crossing-cuts-v083) · [Python の回帰テスト](tests/test_four_euclidean.py)
+
 ## v0.8.2　4点配置における TargetTest の成立条件と反例
 
 **4点では、どの2対2カットを同時に使うかが重要です。** 1対3の4方向に2対2を1方向加えても、任意の共有範囲に対して `TargetTest` が成立します。一方、2対2の2方向に重みを置いたハミング正方形では、[実際にモジュラー比較が成立する反例](lean/GeoFourCounterexample.lean) を Lean で証明しました。
@@ -76,7 +118,7 @@ $$
 
 それでも、[符号付き置換行列の反交換関係](lean/GeoFourClifford.lean) を使うと、十分大きな各テンソル冪で、供給側の直和コピーは1つで足り、誤差はゼロです。したがってこの例では、指定スケール $\delta=2$ の平坦評価も存在しません。
 
-**実内積空間への適用**　この正方形の距離は [実内積空間で実現できません](lean/GeoFourMetric.lean)。[実内積空間の4点](lean/GeoFourHilbert.lean) では、上記の供給側の条件のもとで係数1、一般に係数2を証明しました。2点共有も含む任意の実内積空間配置での係数1は、今回の反例では決まりません。
+**実内積空間への適用**　この正方形の距離は [実内積空間で実現できません](lean/GeoFourMetric.lean)。[実内積空間の4点](lean/GeoFourHilbert.lean) では、上記の供給側の条件のもとで係数1、一般に係数2を証明しました。一般の係数は [v0.8.3](lean/GeoQuadHilbert.lean) で $\sqrt{2}$ に改善しました。
 
 [証明の構成と有限精度の条件](lean/README.md#four-site-target-prices-and-a-crossing-counterexample-v082) · [独立した回帰テスト](tests/test_four_target.py)
 

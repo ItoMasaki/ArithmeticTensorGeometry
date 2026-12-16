@@ -24,6 +24,7 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Compactness/Compact.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Instances/Real/Lemmas.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Order/Compact.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Data/Fintype/Perm.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Data/Nat/Log.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/Complex/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecificLimits/Normed.olean ||
@@ -48,7 +49,7 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
     Mathlib/Topology/Compactness/Compact.lean \
     Mathlib/Topology/Instances/Real/Lemmas.lean \
     Mathlib/Topology/Order/Compact.lean \
-    Mathlib/Analysis/Complex/Basic.lean Mathlib/Data/Nat/Log.lean \
+    Mathlib/Analysis/Complex/Basic.lean Mathlib/Data/Fintype/Perm.lean Mathlib/Data/Nat/Log.lean \
     Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
     Mathlib/Analysis/SpecialFunctions/Log/Basic.lean \
     Mathlib/Data/Matrix/Block.lean Mathlib/Data/Matrix/Kronecker.lean \
@@ -152,7 +153,10 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoFourPrice GeoFourTarget GeoFourExample GeoFourApprox GeoFourHilbert GeoFourPacking
          GeoFourNetwork GeoFourSchedule GeoFourEncode GeoFourRun
          GeoFourClifford GeoFourSquare GeoFourGap
-         GeoFourCounterexample GeoFourMetric)
+         GeoFourCounterexample GeoFourMetric
+         GeoQuadDistance GeoQuadData GeoQuadProfile GeoQuadBuild GeoQuadSupport
+         GeoQuadFactor GeoQuadTree GeoQuadQuote GeoQuadHilbert GeoQuadSharp
+         GeoQuadConvex GeoQuadCycle GeoQuadDiagonal GeoQuadCrossing GeoQuadBoundary GeoQuadClifford)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

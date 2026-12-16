@@ -15,6 +15,7 @@ from .geometry import convex_hull, diameter, half_perimeter
 from .lean import lean_certificate, lean_error_certificate
 from .linear import exact_rank, flatten, restrict
 from .product import SharedIndex, SharedProduct
+from .quad import ExactFourSiteBound, four_site_bound_exact
 from .search import SpectralBounds, search_bounds
 
 __all__ = [
@@ -23,5 +24,6 @@ __all__ = [
     "ExactSharedProduct", "ExactTwoErrorBound", "AbelianCode", "evaluate",
     "convex_hull", "diameter", "half_perimeter",
     "convex_hull_exact", "diameter_exact", "half_perimeter_exact",
+    "ExactFourSiteBound", "four_site_bound_exact",
     "exact_rank", "flatten", "restrict",
 ]

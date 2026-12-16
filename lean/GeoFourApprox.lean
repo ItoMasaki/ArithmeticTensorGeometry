@@ -13,7 +13,7 @@ variable {I A : Type} [Fintype I] [Nonempty I] [Fintype A] [DecidableEq A]
     {S : I → Finset (Fin 4)} {T : A → Finset (Fin 4)}
     {t : A → ℕ} {x : I → ℕ} {k : ℕ}
 
-private theorem quote_dominates (P : Cuts (Fin 4)) (W : Finset (Fin 4) → ℝ)
+theorem four_quote_dominates (P : Cuts (Fin 4)) (W : Finset (Fin 4) → ℝ)
     (le : ∀ s, W s ≤ width P.w s) (nn : 0 ≤ W univ)
     (zero : W univ = 0 → ∀ s, W s = 0) :
     sumPrice (fun i => W (S i)) x (W univ) + k * W univ ≤ P.quoteSupply S x k := by
@@ -94,7 +94,7 @@ theorem four_quote_le_twice (P : Cuts (Fin 4)) (rel : target T t ≤ supply S x 
     split
     · exact sub_le_self _ (drop_bounds P L M).1
     · exact le_rfl
-  have main := one.trans (quote_dominates P _ le (width_nonneg Q.w Q.nn univ)
+  have main := one.trans (four_quote_dominates P _ le (width_nonneg Q.w Q.nn univ)
     (fun h => Cuts.width_of_zero_total (P := Q) h))
   -- A single cut attaining the largest demand bounds the discarded average.
   obtain ⟨M,_,maximal⟩ := exists_max_image univ (fun M => price M (target T t))
@@ -112,7 +112,7 @@ theorem four_quote_le_twice (P : Cuts (Fin 4)) (rel : target T t ≤ supply S x 
       refine (mul_le_mul_of_nonneg_left (price_mono M rel) nn).trans ?_
       rw [price_supply M S pos.2,mul_add,mul_comm d (k:ℝ),← sum_formula M S x pos.1]
       simpa only [spanPrice,if_pos pos.2] using
-        (quote_dominates (S := S) (x := x) (k := k) P (spanPrice M d) le'
+        (four_quote_dominates (S := S) (x := x) (k := k) P (spanPrice M d) le'
           (by simpa [spanPrice,pos.2] using nn)
           (by simp [spanPrice,pos.2,pos.1.ne']))
     have z : d * price M (target T t) = 0 := by
@@ -135,5 +135,6 @@ theorem four_quote_le_twice (P : Cuts (Fin 4)) (rel : target T t ≤ supply S x 
   simp only [Q,sub_mul]
   linarith only [h]
 
+#print axioms four_quote_dominates
 #print axioms four_quote_le_twice
 end ATG.Geo

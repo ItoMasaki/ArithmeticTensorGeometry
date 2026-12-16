@@ -2149,3 +2149,96 @@ remains open in this development.
 [Python tests](../tests/test_four_target.py) check the finite counts,
 the disjoint minors, the two price examples, signed permutations and
 slot rounding independently of the Lean proofs.
+
+## Euclidean four-site prices and crossing cuts (v0.8.3)
+
+[`four_hilbert_quote_sqrt_two`](GeoQuadHilbert.lean) proves
+$T\le\sqrt{2}\,R$ under modular comparison, for arbitrary finite
+demand and nonempty supply menus on four sites in a real inner product
+space. Here $T$ is the sum of the demanded bits times their widths
+and $R$ is the supply log-sum price including the selector. Repeated
+points, zero scale and active pair labels are allowed. The proof also
+applies to any cut measure whose six pair widths are Hilbert distances.
+
+### Geometry and a single tree
+
+Order the three sums of opposite distances as $A\le B\le C$.
+[Euler's quadrilateral identity and Ptolemy's inequality](GeoQuadDistance.lean)
+give $C^2\le A^2+B^2$. The deficit is the squared norm of twice the
+midpoint displacement plus twice the Ptolemy deficit. Thus
+$C\le\sqrt{2}B$, with equality exactly for a square, including
+the all-coincident case.
+
+[Combine complementary cuts](GeoQuadProfile.lean) and fix site zero.
+In the resulting order, $A,B,C$ correspond to $01|23,02|13,03|12$.
+If $\delta$ is the total width, the three balanced cut masses are
+
+$$
+a=(B+C)/2-\delta,\qquad b=(A+C)/2-\delta,\qquad c=(A+B)/2-\delta.
+$$
+
+They satisfy $a\ge b\ge c\ge0$ and $4b\le C$. Define
+
+$$
+\kappa=\max\left\{1+\frac{2(b-c)}{B},\
+1+\frac{2b}{C+2c},\ 1+\frac{c}{2b+c}\right\}
+$$
+
+with zero fractions evaluated as zero when both terms vanish.
+[`quadFactor_le_sqrt_two`](GeoQuadFactor.lean) shows
+$1\le\kappa\le\sqrt{2}$. If $c=0$ and $B>0$, this reduces to $C/B$.
+
+[`profile_tree`](GeoQuadTree.lean) sets $p=1-1/\kappa$,
+$t=\min\{c,p(b+c)\}$ and $v=\min\{b-t,pd_{03}/2\}$. It retains
+mass $a-b+2t-c$ on $01|23$, adds $b-t+c/2-v$ to each singleton
+at 0 and 3, and adds $c/2+v$ at 1 and 2. This
+[tree](GeoQuadBuild.lean) has the same total width. Pair losses are
+$t$ on 01 and 23, $c-t$ on 02 and 13, $2v$ on 03 and $2(b-t-v)$ on 12.
+Each lies between zero and $p$ times the original pair distance.
+The [triple perimeter formula](GeoQuadSupport.lean) extends both
+inequalities to every subset simultaneously. Apply the v0.8.2 exact
+test to the tree and [use monotonicity of the supply price](GeoQuadQuote.lean)
+to obtain $T\le\kappa R$.
+
+On the [Euclidean unit square](GeoQuadSharp.lean), every single
+dominated tree has diagonal sum at most 2, while the actual sum is
+$2\sqrt{2}$. This proves sharpness for the tree approximation.
+Whether $T\le R$ holds for unrestricted Hilbert placements remains open.
+
+### Charging just one diagonal
+
+Return to cyclic labels 0, 1, 2, 3. If the segments 02 and 13 meet,
+their projections overlap on every line. The projected perimeter is
+twice the range. [Integration](GeoQuadConvex.lean) gives
+$2\delta=d_{01}+d_{12}+d_{23}+d_{30}$, so every dominated tree of
+equal scale preserves [all four cycle edges](GeoQuadCycle.lean).
+
+One can [choose either diagonal](GeoQuadDiagonal.lean) to absorb the
+entire loss $g=d_{02}+d_{13}-\max\{d_{01}+d_{23},d_{03}+d_{12}\}$.
+Let $L_D$ count the demanded bits on diagonal $D$ plus half the
+demanded bits on triples containing $D$. The full support has no loss.
+[`four_hilbert_crossing_quote`](GeoQuadCrossing.lean) proves
+
+$$
+T\le R+g\min\{L_{02},L_{13}\}.
+$$
+
+When either load is zero the exact inequality follows for arbitrary
+supply. For a shared menu in which one diagonal occurs only inside
+the full support, [`four_hilbert_diagonal_target`](GeoQuadBoundary.lean)
+gives `TargetTest`. The same module derives the high-precision
+asymptotic bound under the hypotheses of `Cuts.high_precision`.
+
+For the [v0.8.2 Clifford menu](GeoQuadClifford.lean), the squared
+diagonal lengths sum to at most four times the square of the longest
+side. Since $4(9^2+512^2)\le1025^2$, the demand is at most 1025
+times the longest side. The supply already covers 1034 times that
+length before the selector. This rules out a price violation for
+this particular comparison on every Hilbert placement.
+
+The [planar implementation](../src/arithmetic_tensor_geometry/quad.py)
+computes the same masses and tree from half-perimeters. With $c=0$,
+the sorted diagonals are 03 and 12, and `crossing_penalty` takes
+supports in the original input order. [Exact tests](../tests/test_four_euclidean.py)
+check all 16 subsets, all three branches of the factor, and all
+24 permutations of a placement with an interior point.
