@@ -3,6 +3,7 @@
 from .bounds import TwoErrorBound
 from .certificates import DiagonalWitness
 from .codes import AbelianCode
+from .dual import ExactFourSiteQuote, four_site_quote_exact, optimize_four_site_quote_exact
 from .exact import (
     ExactSharedProduct,
     convex_hull_exact,
@@ -25,5 +26,6 @@ __all__ = [
     "convex_hull", "diameter", "half_perimeter",
     "convex_hull_exact", "diameter_exact", "half_perimeter_exact",
     "ExactFourSiteBound", "four_site_bound_exact",
+    "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
     "exact_rank", "flatten", "restrict",
 ]

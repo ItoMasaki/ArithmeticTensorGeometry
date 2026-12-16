@@ -9,7 +9,7 @@ open Finset
 def CycleSite (s : Finset (Fin 4)) : Prop :=
   s.card ≤ 1 ∨ s = {0,1} ∨ s = {1,2} ∨ s = {2,3} ∨ s = {3,0} ∨ s = univ
 
-private theorem cycle_perimeter (Q : Cuts (Fin 4)) :
+theorem cycle_perimeter (Q : Cuts (Fin 4)) :
     width Q.w {0,1} + width Q.w {1,2} + width Q.w {2,3} + width Q.w {3,0} =
       2 * width Q.w univ + 2 * quadMass Q {0,2} := by
   obtain ⟨tot,d01,d23,_,_,d03,d12⟩ := quad_profile Q (Equiv.refl _)
@@ -36,6 +36,7 @@ theorem cycle_width_eq {P Q : Cuts (Fin 4)}
     | linarith only [cycle_perimeter Q,quadMass_nonneg Q {0,2},total,tight,
         dom {0,1},dom {1,2},dom {2,3},dom {3,0}]
 
+#print axioms cycle_perimeter
 #print axioms CycleSite
 #print axioms cycle_width_eq
 end ATG.Geo

@@ -23,7 +23,7 @@ def OneBalanced (P : Cuts (Fin 4)) : Prop :=
   ∃ L : Finset (Fin 4), L.card = 2 ∧ 0 ∈ L ∧
     ∀ M : Finset (Fin 4), 0 < P.w M → M.card = 2 → M = L ∨ Mᶜ = L
 
-private theorem choice_of_balanced (P : Cuts (Fin 4)) (T : A → Finset (Fin 4))
+theorem choice_of_balanced (P : Cuts (Fin 4)) (T : A → Finset (Fin 4))
     (t : A → ℕ) (S : I → Finset (Fin 4)) (x : I → ℕ) (L : Finset (Fin 4))
     (two : L.card = 2) (left : 0 ∈ L)
     (cheaper : ∀ M : Finset (Fin 4), 0 < P.w M → M.card = 2 →
@@ -84,6 +84,7 @@ theorem choice_of_no_pair (P : Cuts (Fin 4)) (T : A → Finset (Fin 4)) (t : A �
     exact ⟨⟨a,ha,by simpa using na⟩,not_subset.mp (fun h => by have := card_le_card h; omega)⟩
   rw [same L _ two (no i zero),same M _ tm (no i zero)]
 
+#print axioms choice_of_balanced
 #print axioms OneBalanced.choice
 #print axioms choice_of_no_pair
 end ATG.Geo.Cuts

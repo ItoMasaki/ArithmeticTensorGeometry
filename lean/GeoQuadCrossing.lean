@@ -29,7 +29,7 @@ private theorem count_triple {D : Finset (Fin 4)} (diag : D = {0,2} ∨ D = {1,3
       (if ({k,i} : Finset (Fin 4)) = D then 1 else 0) := by
   rcases diag with rfl|rfl <;> decide
 
-private theorem charge {P Q : Cuts (Fin 4)} {D : Finset (Fin 4)}
+theorem diagonal_charge {P Q : Cuts (Fin 4)} {D : Finset (Fin 4)}
     (diag : D = {0,2} ∨ D = {1,3}) (total : width Q.w univ = width P.w univ)
     (pair : ∀ i j : Fin 4, width P.w {i,j} - width Q.w {i,j} =
       if ({i,j} : Finset (Fin 4)) = D then diagonalGap P else 0) (s : Finset (Fin 4)) :
@@ -72,7 +72,7 @@ theorem four_diagonal_quote (D : Finset (Fin 4)) (diag : D = {0,2} ∨ D = {1,3}
   rw [← sub_le_iff_le_add,diagonalLoad,mul_sum,← sum_sub_distrib]
   refine le_trans (le_of_eq (sum_congr rfl ?_)) (four_dominated_quote one dom rel)
   intro i _
-  rw [mul_left_comm (diagonalGap P),← mul_sub,← charge diag total pair,sub_sub_cancel]
+  rw [mul_left_comm (diagonalGap P),← mul_sub,← diagonal_charge diag total pair,sub_sub_cancel]
 
 theorem four_crossing_quote (rel : target T t ≤ supply S x k) :
     ∑ a, (t a : ℝ) * width P.w (T a) ≤ P.quoteSupply S x k +
@@ -113,6 +113,7 @@ theorem four_hilbert_crossing_quote {E : Type} [NormedAddCommGroup E] [InnerProd
   simp only [← w,← pairs] at eq ⊢
   exact four_crossing_quote Q eq rel
 
+#print axioms diagonal_charge
 #print axioms four_diagonal_quote
 #print axioms four_crossing_quote
 #print axioms four_diagonal_target

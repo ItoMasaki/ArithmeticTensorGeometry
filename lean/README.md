@@ -2242,3 +2242,95 @@ the sorted diagonals are 03 and 12, and `crossing_penalty` takes
 supports in the original input order. [Exact tests](../tests/test_four_euclidean.py)
 check all 16 subsets, all three branches of the factor, and all
 24 permutations of a placement with an interior point.
+
+## Two-diagonal demand and supply prices (v0.8.4)
+
+### Exact tests with both diagonals present
+
+Call the cycle tight when twice the total width equals the sum of the
+four side widths. This holds if segments 02 and 13 intersect. The
+alternating cut $02|13$ then has zero mass. Both remaining balanced
+directions separate both diagonals and every triple. If no positive-bit
+supply branch is a side pair, choose the direction that misses fewer
+demand bits. The [word argument](GeoDualMatch.lean) gives $T\le R$
+for arbitrary demand, including positive loads on both diagonals.
+It also allows active supply sides in one opposite pair if the cut
+missing that pair minimizes missed demand bits.
+
+For a common menu with no side pair,
+`four_hilbert_no_side_target` proves `TargetTest` and
+`four_hilbert_no_side_bound` gives the high-precision consequence.
+For [arbitrary cut measures](GeoDualTrim.lean), deleting $02|13$
+preserves all demands contained in either diagonal and can only lower
+the supply price. Thus `four_pairing_target` works without tightness
+for menus consisting of subsets of either diagonal.
+
+### Discounts on the supply branches
+
+Write $\delta$ for the total width and $g$ for the excess of the sum of
+the diagonals over the larger sum of opposite sides. For $D=02,13$ let
+$c_D(s)$ equal 1 for $s=D$, $1/2$ for triples containing $D$, and 0
+otherwise. With $0\le z\le1$, set $c_z=zc_{02}+(1-z)c_{13}$ and
+$L_z=\sum_a t_a c_z(T_a)$. The two [endpoint trees](GeoQuadDiagonal.lean)
+have the same three opposite sums and total width. They therefore have
+the same balanced masses. Their [convex combination](GeoDualTree.lean)
+is still a tree with at most one balanced direction. Its width on
+every support $s$ is exactly $\Delta(s)-gc_z(s)$.
+
+For a tight cycle of positive scale, write $W_i=x_i\Delta(S_i)$.
+Applying the exact tree test with the new widths on both sides gives
+[`four_split_quote`](GeoDualQuote.lean) in the equivalent form
+
+$$
+T\le U(z)=k\delta+\delta\log_2 M(z),\qquad
+M(z)=\sum_i 2^{(W_i+g(L_z-x_i c_z(S_i)))/\delta}.
+$$
+
+[`four_split_exact`](GeoDualCertificate.lean) recovers the original price
+when $M(z)\le\sum_i2^{W_i/\delta}$. This tests the sufficient bound
+for a given comparison. A failing test supplies no counterexample.
+The zero-width case follows directly since every support has width zero.
+
+The [exponential sum](GeoDualPrice.lean) is convex as a function of $z$.
+It attains its minimum on the unit interval. The better endpoint already
+bounds the demand by at most $R+g\min(L_{02},L_{13})$. For
+$M(z)=\sum_i2^{(b_i+z r_i)/\delta}$, the sign of the slope is the sign of
+$\sum_i r_i2^{(b_i+z r_i)/\delta}$. The [tangent bound](GeoDualOptimize.lean)
+certifies endpoints, stationary points and intervals bracketing a
+minimizer. A symmetry exchanging the two corrections while preserving
+branch prices certifies the midpoint.
+
+### Other placements
+
+For an arbitrary order, let $b$ equal half the cycle perimeter minus
+$\delta$. Deleting the alternating cut of mass $b$ gives a tight
+cycle at scale $\delta-b$ with gap $g+2b$. Subtract $b$ from the width
+of every supply support meeting both diagonals, compute the split price
+at the new scale, and add $b$ per demand bit meeting both diagonals.
+[`four_hilbert_general_split_quote`](GeoDualGeneral.lean) proves this
+bound without any intersection assumption. The optimal split within
+this family need not improve the v0.8.3 multiplicative bound.
+
+### A strict interior improvement
+
+On the [3 by 4 rectangle](GeoDualRectangle.lean), the two diagonals
+have width 5, $\delta=7$ and $g=2$. The [network](GeoDualNetwork.lean)
+demands 7 bits on each diagonal. It uses two 21-bit diagonal branches
+in a menu also offering 7 bits on each of 01 and 03, with one selector
+bit. The [verified masses](GeoDualExample.lean) are
+
+$$
+M(1/2)=32864 < 65560 = \sum_i 2^{W_i/7}
+< M(0)=M(1)=133216.
+$$
+
+[Python](../src/arithmetic_tensor_geometry/dual.py) chooses the matching
+with the largest sum as the diagonals, retaining original site indices.
+`four_site_quote_exact` evaluates a specified share, defaulting to one
+half. `optimize_four_site_quote_exact` bisects the slope using SymPy
+sign comparisons. The returned interval contains a minimizer and has
+width at most $2^{-\mathrm{steps}}$. Coincident endpoints certify an
+optimal share. Otherwise the routine uses the better endpoint. A sign
+that cannot be resolved raises `ValueError`. The [tests](../tests/test_dual_quote.py)
+include the exact masses, asymmetric optima, nonzero alternating mass,
+repeated sites, relabeling and invalid inputs.

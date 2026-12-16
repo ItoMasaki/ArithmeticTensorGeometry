@@ -38,7 +38,7 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
       (1-t) • p 0 + t • p 2 = (1-u) • p 1 + u • p 3)
 include crossing
 
-private theorem cycle_cuts :
+theorem cycle_cuts :
     ∃ P : Cuts (Fin 4),
       (∀ s hs, width P.w s = hilbertWidth s hs p) ∧
       2 * width P.w univ =
@@ -98,6 +98,7 @@ theorem four_hilbert_diagonal_bound {K : Type} [RCLike K]
   simp only [← w] at hw hp bound ⊢
   exact Cuts.high_precision active test hw hp base even grow hd growth hc bound fast err
 
+#print axioms cycle_cuts
 #print axioms four_cycle_quote
 #print axioms four_cycle_target
 #print axioms four_hilbert_cycle_quote
