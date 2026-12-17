@@ -42,6 +42,46 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.6　ユークリッド距離の制約を利用した同時カット評価の強化
+
+**実内積空間の任意の4点配置で、Clifford 比較の需要価格 $T$ と供給価格 $R$ が $T+4\delta\le R$ を満たすことを証明しました。** $\delta$ は4点全体の幅です。v0.8.5 で全カット重みに共通する分布を選べなかった例を、ここでは6領域に分け、2種類の分布で評価します。
+
+### 距離からカット重みを制限する
+
+向きが逆のカットをまとめ、1対3カットの重みの合計を $s$、2対2カットの重みを $a,b,c$ とします。$c$ を最小に選ぶと、ユークリッド距離は次の条件を満たします。
+
+$$
+8(a-c)(b-c)\le (s+4c)^2.
+$$
+
+[差を表す恒等式](lean/GeoRegionDistance.lean)では、右辺と左辺の差が、向かい合う2組の点の中点間距離の2乗の4倍と、トレミーの不等式の余裕の2倍の和になります。$a\ge b\ge c$ のときは $2\sqrt{2}(b-c)\le s+4c$ となり、[単位正方形で等号が成立](lean/GeoRegionSquare.lean)します。Hamming 正方形の重み $(s,a,b,c)=(0,1,1,0)$ は条件を満たしません。
+
+$a+b>2c$ なら $r=(b-c)/(a+b-2c)$ を使い、区間 $[0,1]$ を分割します。3通りの最小カットと各区間の組ごとに、供給分岐の分布を選びます。重みが同じ場合や全幅がゼロの場合も含め、[各領域で最大15本の不等式](lean/GeoRegionVertices.lean)を確認すれば、[全配置に共通する余裕](lean/GeoRegionTarget.lean)を保証できます。
+
+### 同じ比較を二つの方法で判定する
+
+```python
+from arithmetic_tensor_geometry import euclidean_cut_test, joint_cut_test
+
+edges = [(0, 2), (1, 3), (0, 1), (2, 3), (0, 3), (1, 2)]
+demand = list(zip(edges, [9, 512, 0, 0, 0, 0]))
+supply = list(zip(edges, [0, 0, 1034, 1034, 1034, 1034]))
+
+print(joint_cut_test(demand, supply, 1).status)  # violated
+result = euclidean_cut_test(demand, supply, 1)
+print(result.status, len(result.cells))          # certified 6
+print(round(float(result.margin_lower), 3))      # 4.272
+
+# 探索を使わずに同じ分布を再検証する
+witnesses = [cell.probabilities for cell in result.cells]
+replay = euclidean_cut_test(demand, supply, 1, probabilities=witnesses)
+assert replay.margin_lower == result.margin_lower
+```
+
+[Lean の証明](lean/GeoRegionExample.lean)は外周の向かい合う2辺に各 $59/240$、残る2辺に各 $61/240$ を割り当て、必要に応じてこの配分を入れ替えます。[Python](src/arithmetic_tensor_geometry/euclidean.py) は分布を数値探索し、有理数の下限で判定します。約4.272は今回得た保証値で、最適性は未証明です。`subdivisions` の既定値は2、`precision` は64です。
+
+`certified` は、指定した需要と供給の価格不等式が全ユークリッド配置で成立することを示します。`undecided` の場合、反例の有無は確定しません。積の制約だけでは、[ユークリッド空間で実現できない星形の距離](lean/GeoRegionLimit.lean)も残ります。モジュラー比較の成立は別に確認する必要があります。任意の共有範囲の全比較について `TargetTest` を示す問題は引き続き未解決です。
+
 ## v0.8.5　4点配置における複数の交差カットの同時評価と TargetTest の一般化
 
 **4種類の1対3カットと3種類の2対2カットを、供給分岐に対する一つの確率分布で同時に評価します。** 需要と供給を固定すると、すべての非負カット重みで需要価格 $T$ が供給価格 $R$ 以下になるための必要十分条件は、次の7本の不等式をすべて満たす分布 $p$ が存在することです。

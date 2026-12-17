@@ -72,12 +72,12 @@ def _powers(scores):
     return [2.0 ** float(max(-1100, v - peak)) for v in scores]
 
 
-def _search(rows: _Matrix, steps: int) -> tuple[_Weights, int]:
+def _search(rows: tuple[tuple[int | float, ...], ...], steps: int) -> tuple[_Weights, int]:
     """Exchange mass between two cuts at a time to minimize log-sum-exp."""
     n = len(rows)
     # The search is optional. Even values outside the float range can
     # be checked with exact witnesses or the uniform starting point.
-    if steps == 0 or any(abs(x).bit_length() > 900 for row in rows for x in row):
+    if steps == 0 or any(abs(x) >= 1 << 900 for row in rows for x in row):
         return (Fraction(1, n),) * n, 0
 
     # Start on a vertex or the midpoint of an edge when it is better
@@ -130,6 +130,11 @@ def _search(rows: _Matrix, steps: int) -> tuple[_Weights, int]:
     return _normalize(q), iterations
 
 
+def _row_bounds(rows: _Matrix, p: _Weights, precision: int) -> _Weights:
+    entropy, _ = entropy_bounds(p, precision)
+    return tuple(entropy + sum(v * a for v, a in zip(p, row)) for row in rows)
+
+
 def joint_cut_test(
     demands: _Menu,
     supplies: _Menu,
@@ -168,8 +173,7 @@ def joint_cut_test(
     scores = [sum(u * a for u, a in zip(q, col)) for col in zip(*rows)]
     if probabilities is None:
         p = _normalize(_powers(scores))
-    entropy, _ = entropy_bounds(p, precision)
-    row_lower = tuple(entropy + sum(v * a for v, a in zip(p, row)) for row in rows)
+    row_lower = _row_bounds(rows, p, precision)
     lower = min(row_lower)
     _, upper = log_mass_bounds(scores, precision)
     status = "certified" if lower >= 0 else "violated" if upper < 0 else "undecided"

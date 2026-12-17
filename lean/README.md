@@ -2450,3 +2450,98 @@ the result is undecided. Precision controls endpoint rounding and the
 search budget controls candidate selection. The arithmetic implementation
 is covered by Python tests, including the exact margin above. The Lean
 proofs concern the mathematical inequalities independently of the search.
+
+## Euclidean restrictions on simultaneous cut tests (v0.8.6)
+
+### From pair distances to cut masses
+
+Let $s$ be the sum of the four singleton masses. Cyclically order the
+balanced masses $01\mid23,02\mid13,03\mid12$ as $a,b,c$ so that $c$ is
+minimal. Set $u=a-c$, $v=b-c$, $X=s+4c$. The three opposite pair sums
+are $X+2v$, $X+2u$, and $X+2u+2v$. Euler's quadrilateral identity and
+Ptolemy's inequality give
+
+$$
+(X+2v)^2+(X+2u)^2-(X+2u+2v)^2=X^2-8uv\ge0.
+$$
+
+[`region_deficit`](GeoRegionDistance.lean) identifies the deficit with
+a squared midpoint displacement term plus twice the Ptolemy slack.
+If $u\ge v$, this yields $2\sqrt{2}\,v\le X$. The [unit square](GeoRegionSquare.lean)
+attains equality with $v>0$, so the coefficient is sharp. These facts
+hold for any representation whose pair widths are Hilbert distances.
+
+The [Hamming square](GeoRegionExample.lean) has $u=v=1$ and $X=0$.
+Conversely, the [three-spoke star](GeoRegionLimit.lean) satisfies every
+product constraint strictly. Its three leaves would have pairwise
+distances 2 and distance 1 to the center, contradicting the centroid
+identity. The constraints therefore give an outer approximation.
+
+### Piecewise linear bounds and the finite test
+
+Write $m=u+v$ and $(u,v)=m(1-r,r)$. If $m=0$ any ratio in $[0,1]$
+works. On an interval $[l,h]$ choose nonnegative endpoint heights
+$L,H$ bounded by $g(l),g(h)$ where $g(r)=\sqrt{8r(1-r)}$.
+[`region_mass`](GeoRegionChord.lean) proves that for $r=(1-t)l+th$,
+
+$$
+X\ge m g(r)\ge m\big((1-t)L+tH\big).
+$$
+
+On the [uniform grid](GeoRegionGrid.lean) of $n>0$ intervals the heights
+are rounded down to multiples of $2^{-p}$. The maximum vertical error
+in the height is at most $\sqrt{2/n}+2^{-p}$. This estimate concerns the
+geometric approximation. The search for a branch distribution may have
+an additional optimization gap.
+
+Fix a branch distribution and subtract the desired margin $b_*$ from
+each of the seven row surpluses to obtain $R_j$. For each of the five
+values
+
+$$
+d\in\left\{R_0,R_1,R_2,R_3,(R_{01}+R_{02}+R_{03})/4\right\},
+$$
+
+test $d\ge0$ and the two endpoint inequalities
+
+$$
+(1-l)R_a+lR_b+Ld\ge0,\qquad (1-h)R_a+hR_b+Hd\ge0.
+$$
+
+Here subscripts $a,b$ designate the directions carrying the corresponding
+masses. [`region_vertices_iff`](GeoRegionVertices.lean) reduces these
+15 conditions to the minimum of the five values and the same two
+endpoint tests. [`region_select`](GeoRegionBound.lean) combines them
+with the chord bound to prove a nonnegative weighted surplus.
+[`region_cover_iff`](GeoRegionDuality.lean) applies the v0.8.5 minimax
+identity to the normalized rays in each region, including mixtures of
+the rays. This equivalence concerns the regional relaxation.
+
+[`four_region_bound` and `four_hilbert_region_bound`](GeoRegionTarget.lean)
+yield $T+b_*\delta\le R$ for every admissible cut measure and every real
+inner product placement, including zero width. The distribution may vary
+with the interval and the choice of lightest cut. A global certificate
+[works unchanged](GeoRegionData.lean). A certificate also survives
+[refinement](GeoRegionRefine.lean) whenever both new endpoints lie on or
+above the previous chord within its interval. `four_region_target`
+requires a certificate for each valid modular comparison of the menu.
+
+### The Clifford comparison
+
+[`six_regions` and `square_region_margin`](GeoRegionExample.lean) use
+two intervals with midpoint height $7/5$ and the three possible choices
+of lightest cut. In branch order $01,03,12,23,02,13$ the two distributions
+are $(w,1/2-w,1/2-w,w,0,0)$ with $w=59/240$ or $61/240$.
+Their [entropy](GeoRegionBias.lean) is at least $119/60$ bits.
+The [endpoint inequalities](GeoRegionClifford.lean) prove the uniform
+bound $T+4\delta\le R$. [`grid_certificate`](GeoRegionReplay.lean) transfers
+this certificate to the two-interval grid at every precision of at least
+seven bits.
+
+[`euclidean_cut_test`](../src/arithmetic_tensor_geometry/euclidean.py)
+uses [rational rays](../src/arithmetic_tensor_geometry/_region.py).
+It compares the unrestricted candidate and a separate candidate for
+each region. The final decision uses rational lower bounds. Supplying
+the branch distributions explicitly bypasses the search. A negative
+lower bound leaves the Euclidean question open. The test concerns prices
+for the specified menu and does not establish a modular comparison.

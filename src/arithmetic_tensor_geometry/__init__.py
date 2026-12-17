@@ -4,6 +4,7 @@ from .bounds import TwoErrorBound
 from .certificates import DiagonalWitness
 from .codes import AbelianCode
 from .dual import ExactFourSiteQuote, four_site_quote_exact, optimize_four_site_quote_exact
+from .euclidean import EuclideanCutCell, EuclideanCutResult, euclidean_cut_test
 from .exact import (
     ExactSharedProduct,
     convex_hull_exact,
@@ -29,5 +30,6 @@ __all__ = [
     "ExactFourSiteBound", "four_site_bound_exact",
     "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
     "JointCutResult", "joint_cut_test",
+    "EuclideanCutCell", "EuclideanCutResult", "euclidean_cut_test",
     "exact_rank", "flatten", "restrict",
 ]
