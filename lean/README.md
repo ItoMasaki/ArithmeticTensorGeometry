@@ -3234,3 +3234,105 @@ handled exactly. For large exponents, refine rigorous intervals for
 $\log_2 M$ until the sign is determined. Unless $M$ is a power of two,
 unique factorization rules out equality with a rational number.
 The returned witness requires a separate modular comparison.
+
+## Modular spectral spaces (v0.8.13)
+
+This release constructs the two-point model, gives finite tests for
+extending a modular point, and connects Euclidean spectral spaces to
+the normalized grid condition. All tensors use the dyadic representatives
+and the two simultaneous errors of [ModOrder](ModOrder.lean).
+
+### From a cut to a space
+
+[ModularMatrix](ModularMatrix.lean) proves that on two sites the modular
+order is exactly comparison of matrix ranks over the rationals.
+[ModularRankMono](ModularRankMono.lean) groups the local maps of an
+arbitrary cut into two maps, preserving the copy count and both errors.
+Pinning unused coordinates prevents overcounting. Together with
+[products](ModularRankProduct.lean), [direct sums](ModularRankSum.lean)
+and the [rank formula for diagonals](ModularCutValue.lean), this gives
+[cutPoint](ModularPointCut.lean) for every nontrivial bipartition.
+[ModularPair](ModularPair.lean) proves uniqueness on Bool.
+
+For any normalized point, [diagonal restrictions](ModularDiagonal.lean)
+and [gluing](ModularGlue.lean) imply monotonicity of the binary diagonal
+price and subadditivity for overlapping supports. [ModularMetric](ModularMetric.lean)
+builds the pseudometric, its separation quotient, and the transport bound
+for diagonal prices. [Insertion of a trivial axis](ModularInsert.lean)
+preserves the modular order. The [upper](ModularInsertLaws.lean) and
+[lower](ModularCollapse.lean) bounds on direct sums agree when the extra
+site coincides with an old one. [Deleting that duplicate](ModularQuotient.lean)
+retains a modular point and induces an isometry of the metric quotients.
+
+[ModularSpace](ModularSpace.lean) stores the exponentiated value $2^H$
+on every finite list of locations. Its value on a zero tensor is zero.
+A nonconstant placement uses a single point and a single positive scale
+for all its tensors. The scale is recovered from the full diagonal.
+Compatibility is expressed by key bijections that commute with choosing
+the coordinates in any set of locations. This includes insertion of a
+trivial axis. [ModularTwoSpace](ModularTwoSpace.lean) constructs this
+structure on every two-point metric space, using the cut rank raised
+to the endpoint distance. [ModularRankZero](ModularRankZero.lean)
+handles constant placements, empty axes and zero tensors.
+
+### A finite obstruction to inserting a point
+
+The argument follows the [segment insertion lemma](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1144-L1210).
+[ModularBounds](ModularBounds.lean) sandwiches every evaluation between
+zero and the number of basis keys, with lower bound one for nonzero
+tensors. [ModularCompact](ModularCompact.lean) proves compactness in
+the product topology by closedness of all the point laws. Failure to
+realize a prescription yields finitely many tests and a uniform relative
+gap, even for an infinite prescription.
+
+For a list of positive requests $f_i$, form the product with a common
+exponent $e$. Its variants double or delete one exponent. By choosing
+integer multiplicities, [ModularAmplify](ModularAmplify.lean) and
+[ModularSeparation](ModularSeparation.lean) produce two tensors $X,Y$
+such that every modular point has $\Phi(X)<\Phi(Y)$, whereas the
+formal requested values satisfy $f(X)>2f(Y)$. This is equivalent to
+failure of the prescription. The factor two pays for rounding.
+The list can be required to include any given finite set of marks.
+
+[ModularSegment](ModularSegment.lean) marks both new wires exactly
+once and prescribes the old values on all trivially extended nonzero
+tensors. For $0\le\rho\le1$, [ModularRounding](ModularRounding.lean)
+replaces bundles of sizes $u,v$ by $\lceil\rho u+(1-\rho)v\rceil$
+wires on the old segment. The balanced product keeps its price. Each
+supply term gains at most a factor two. Summed over a word, the rounded
+budgets cover its smaller total bundle.
+
+[ModularSubdivision](ModularSubdivision.lean) proves insertion from two
+explicit premises.
+
+- `ReflectsStrict` turns strict comparison at every modular point into a
+  modular comparison of tensors. This direction of the
+  [spectral comparison lemma](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1057-L1094)
+  is proved here on Bool. The larger placements remain open.
+- `EliminatesSite` transfers such a comparison to the contracted tensors
+  on the old sites. This requires actual dyadic maps, with bounds on
+  heights and both errors. Only the budget and price estimates above
+  have been discharged.
+
+Under the resulting subdivision property, [ModularInterval](ModularInterval.lean)
+realizes all distances and all nonempty subset widths of any finite
+subset of the unit interval simultaneously. The ambient labels may
+also include the endpoints. This is a finite existence statement.
+
+### Connection to the grid problem
+
+[ModularSeed](ModularSeed.lean) proves `GridPoint 0` unconditionally.
+[ModularGrid](ModularGrid.lean) proves for each fixed grid that exact
+calibration is equivalent to simultaneous approximation of all the
+normalized logarithmic prices to every positive tolerance. A finite
+selection of tolerances does not suffice for this argument.
+
+[ModularLine](ModularLine.lean) bounds the price on a line by its span
+plus one additive error for each successive edge. [ModularFlat](ModularFlat.lean)
+proves the diagonal law on collinear supports in any given modular
+Euclidean space, including repeated positions. It also rules out
+using a single cut for any injective placement of three or more sites.
+For arbitrarily large dimensions, existence of a modular space on
+Euclidean space and the full diagonal law imply the v0.8.12 grid
+hypothesis and hence `UniversalRate`. Existence in arbitrary dimension
+and the higher-dimensional diagonal law remain separate inputs.

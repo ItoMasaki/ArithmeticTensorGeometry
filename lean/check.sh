@@ -206,7 +206,15 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoRateLimit GeoRateLimitDistinct GeoRateGrid GeoRateWidthMap
          GeoRateReduce GeoRateReduceMenu GeoRateReduceInteger GeoRateCriterion
          GeoRateUniversal GeoRateSpectral GeoRateForest
-         GeoRateCounterSchedule GeoRateCounterEncode GeoRateCounterRun GeoRateCounter)
+         GeoRateCounterSchedule GeoRateCounterEncode GeoRateCounterRun GeoRateCounter
+         ModularRank ModularMatrix ModularRankMono ModularRankProduct
+         ModularRankSum ModularCutValue ModularPair
+         ModularBounds ModularDiagonal ModularGlue ModularMetric ModularPointCut
+         ModularInsert ModularInsertLaws ModularCollapse ModularQuotient
+         ModularCompact ModularAmplify ModularSeparation ModularSegment
+         ModularLine ModularInterval ModularRounding ModularSubdivision
+         ModularSeed ModularGrid ModularRankZero ModularSpace
+         ModularTwoSpace ModularFlat)
 # The full kernel check now covers over 500 files. Schedule independent
 # modules together, still compiling every module into a fresh directory.
 if [[ "${ATG_LEAN_JOBS:-2}" != 1 ]] && command -v make >/dev/null; then
