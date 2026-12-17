@@ -43,6 +43,14 @@ def _slope_ok(n: int, d: int) -> bool:
     return gap >= 0 and gap*gap >= 2*(8*n*q)**2
 
 
+def _demand_rhombus(a: int, b: int) -> ExactFourSiteGram:
+    # The rhombus has vertices (u,0), (0,v), (-u,0), (0,-v).
+    # With no demand choose a nonzero representative to define the ratio.
+    u, v = (a, b) if a or b else (1, 1)
+    s = u*u + v*v
+    return four_site_gram_exact((s, 4*u*u, s, s, 4*v*v, s), squared=True)
+
+
 def diagonal_target_test(
     bits_02: int,
     bits_13: int,
@@ -74,12 +82,7 @@ def diagonal_target_test(
     n = a*a + b*b
     sharp = not a or not b or (d >= 8 and _slope_ok(n, d))
 
-    # The rhombus has vertices (u,0), (0,v), (-u,0), (0,-v).
-    # With no demand choose a nonzero representative to define the ratio.
-    u, v = (a, b) if n else (1, 1)
-    s = u*u + v*v
-    witness = four_site_gram_exact((s, 4*u*u, s, s, 4*v*v, s), squared=True)
-
+    witness = _demand_rhombus(a, b)
     lo, hi = log_mass_bounds((Fraction(d, 2),)*4 + (0, 0), bits)
     unit = 1 << bits
     root = isqrt(n * unit**2)

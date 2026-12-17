@@ -7,7 +7,7 @@ open Real Finset
 
 /-- For q R ≥ 1 the tangent at R² to u ↦ exp (2 q √u) is a global
 lower bound, even on the part of the curve near zero. -/
-private theorem rms_tangent {s R x : ℝ} (hs : 0 ≤ s) (hR : 0 ≤ R)
+theorem rms_tangent {s R x : ℝ} (hs : 0 ≤ s) (hR : 0 ≤ R)
     (h : 1 ≤ (log 2 * x / 2) * R) :
     (2:ℝ) ^ (x * R) * (R^2 + (log 2 * x / 2) * R * (s^2 - R^2)) ≤
       R^2 * (2:ℝ) ^ (x * s) := by
@@ -58,5 +58,6 @@ theorem rms_side_mass (s : Fin 4 → ℝ) (hs : ∀ i, 0 ≤ s i) (cover : 2 ≤
   change R ^ 2 * (4 * (2:ℝ) ^ (x * R)) ≤ _
   linarith only [sum]
 
+#print axioms rms_tangent
 #print axioms rms_side_mass
 end ATG.Geo

@@ -189,7 +189,11 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoGramCompact GeoGramMinimum GeoGramEqual GeoGramSeparation
          GeoGramFinite GeoGramSurplus GeoGramTarget
          GeoRmsGeometry GeoRmsMass GeoRmsSlope GeoRmsPrice GeoRmsBaseline
-         GeoRmsRhombus GeoRmsSharp GeoRmsRegionGap GeoRmsClifford GeoGramComparison)
+         GeoRmsRhombus GeoRmsSharp GeoRmsRegionGap GeoRmsClifford GeoGramComparison
+         GeoAsymData GeoAsymTriangular GeoAsymFrame GeoAsymGrid GeoAsymPrice
+         GeoAsymNormalize GeoAsymOptimal GeoAsymSplit GeoAsymLine GeoAsymSharp
+         GeoAsymRms GeoAsymEstimate GeoAsymTarget GeoAsymCompare
+         GeoAsymExample GeoAsymWitness GeoAsymClifford)
 # The full kernel check now covers over 500 files. Schedule independent
 # modules together, still compiling every module into a fresh directory.
 if [[ "${ATG_LEAN_JOBS:-2}" != 1 ]] && command -v make >/dev/null; then

@@ -42,6 +42,57 @@ $$
 
 平面上では $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.10　非対称な供給容量と任意の対角線需要に対する最適評価
+
+外周4辺の供給容量を **$01,03,12,23$ の順** で個別に指定できます。対角線 $02,13$ の需要を $a,b$、選択ビットを $k$ とします。供給には対角線の0ビット分岐を2つ含めます。
+
+**Clifford 比較の需要 $(9,512)$ と選択1ビットを保ち、4辺の容量を変えた場合**に、全幅1あたりの最適余裕 $M$ を次のように評価しました。どちらの行でもモジュラー比較が成立します。
+
+| 供給容量 $(d_{01},d_{03},d_{12},d_{23})$ | Lean で証明した最適余裕 |
+| --- | --- |
+| $(1034,1034,1034,1034)$ | [ひし形で最小](lean/GeoRmsClifford.lean)。約 $7.920904547$ |
+| $(1034,1037,1036,1035)$ | [非対称な場合](lean/GeoAsymClifford.lean)に $8.665 < M < 8.671$ |
+
+2行目では、[容量の逆二乗を重みに使う評価](lean/GeoAsymEstimate.lean)で下界を得ました。上界を与える[整数座標の4点](lean/GeoAsymWitness.lean)は順に $(90000,-4946),(0,5122473),(-90000,4946),(0,-5117527)$ です。Python の有理数区間計算では、別の平面配置を使って $8.66582 < M < 8.67006$ まで絞れました。この例の厳密な最小値は未確定です。
+
+### 全配置をどう評価するか
+
+各距離を4点全体のガウス平均幅 $\delta>0$ で割り、正規化した4辺を $s_i$、対角線を $u,v$ とします。最適余裕は次の最小値です。
+
+$$
+M = \min_{\text{ユークリッド4点配置}}
+\left[k+\log_2\!\left(2+\sum_{i=0}^3 2^{d_i s_i}\right)-a u-b v\right].
+$$
+
+$M\ge0$ は、この需要と供給に対する価格不等式が全配置で成立するための[必要十分条件](lean/GeoAsymTarget.lean)です。全点が一致すると正規化前の両価格は0です。
+
+- **一般の場合**　非負の需要と任意の非負整数容量について、最小値の達成を証明しました。回転と拡大縮小で配置を5次元の面に写し、格子幅 $1/n$ での最小値を $M_n$ とすると、[誤差評価](lean/GeoAsymOptimal.lean)は $0\le M_n-M\le 5(\max_i d_i+a+b)/n$ です。重複点や立体配置を含みます。
+- **最小値が式で求まる場合**　例えば $d=(1,20,30,2)$ では、点を順に $0,1,1,0$ に置くと、任意の非負需要に対して $M=k+\log_2 10-a-b$ です。[対辺の容量条件と片側需要の最適性条件](lean/GeoAsymSharp.lean)も証明しました。
+
+### Python で上下界と配置を確認する
+
+```python
+from fractions import Fraction
+from arithmetic_tensor_geometry import asymmetric_target_test, gram_target_test
+
+d = (1034, 1037, 1036, 1035)
+r = asymmetric_target_test(9, 512, d, selector_bits=1)
+print(r.status, r.sharp)                      # certified False
+print(float(r.margin_lower), float(r.margin_upper))
+
+pairs = ((0, 1), (0, 3), (1, 2), (2, 3), (0, 2), (1, 3))
+p = gram_target_test(r.witness, [((0, 2), 9), ((1, 3), 512)],
+                     zip(pairs, (*d, 0, 0)), 1, precision=96)
+assert p.margin_upper < Fraction(867006, 100000)
+
+exact = asymmetric_target_test(1, 3, (1, 20, 30, 2), selector_bits=1)
+assert exact.sharp and exact.status == "certified"
+```
+
+[`asymmetric_target_test`](src/arithmetic_tensor_geometry/asymmetric_target.py) は、全配置に共通する下界と、返した配置 `witness` での上界を有理数で返します。`sharp=True` なら、その配置が最小値を達成します。`precision` は丸め精度、`max_splits` は領域を二分する回数の上限です。探索予算を固定した場合、最適値の区間幅が指定精度まで縮まる保証はありません。
+
+`certified` は下界が0以上、`violated` は上界が負、`undecided` は符号が未確定の場合です。例えば需要 $(9,5)$、容量 $(12,18,15,19)$、選択0ビットでは、需要比に合わせたひし形の余裕は正でも、[別の平面配置](tests/test_asymmetric_search.py)では $-1/4$ 未満です。価格不等式の違反からモジュラー比較の反例を得るには、その比較が成立することも別途示す必要があります。
+
 ## v0.8.9　グラム行列と厳密な全幅を利用した4点配置の TargetTest の強化
 
 **Clifford 比較で、すべてのユークリッド4点配置に共通する最良の余裕を求めました。** 需要価格を $T$、供給価格を $R$、4点全体のガウス平均幅を $\delta$ とします。対角線 $02,13$ にそれぞれ9ビットと512ビットを要求し、外周4辺に各1034ビット、対角線2分岐に各0ビット、選択に1ビットを用いる[モジュラー比較](lean/GeoFourCounterexample.lean)が対象です。

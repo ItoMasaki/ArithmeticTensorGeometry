@@ -2843,3 +2843,113 @@ and [uniform tests](../tests/test_diagonal_target.py) exercise the Python
 implementations separately from the Lean proofs. A negative price gap
 only yields a counterexample to a modular target claim if the corresponding
 modular comparison has also been established.
+
+## Optimal margins with independent side capacities (v0.8.10)
+
+Use the six supports in `Clifford.S`. The side capacities $d_i$ are in
+order $01,03,12,23$, the last two supply capacities are zero, and $k$
+is the selector cost. The objective for real $a,b\ge0$ is
+
+$$
+F=k+\log_2\left(2+\sum_i2^{d_i s_i}\right)-au-bv,
+\qquad
+(s_0,s_1,s_2,s_3,u,v)=
+\frac{(D_{01},D_{03},D_{12},D_{23},D_{02},D_{13})}{\delta}.
+$$
+
+Here $\delta$ is the full Gaussian width. The [price identity](GeoAsymPrice.lean)
+gives the original slack $\delta F$ at positive width. The original
+inequality holds with equality at width zero. [`asym_bound_iff`](GeoAsymOptimal.lean)
+identifies `asymOpt` with the largest uniform coefficient, and
+`asym_attained` produces a geometric cut profile realizing it. For integer
+demands [`asym_target_iff`](GeoAsymTarget.lean) specializes this criterion
+to a single target and supply. The test with a given menu does not
+establish its modular premise.
+
+### Finite certificates with an explicit error
+
+[Three plane rotations](GeoAsymTriangular.lean) put the translated points in
+the [frame](GeoAsymData.lean)
+$0,(x_0,0,0),(x_1,x_2,0),(x_3,x_4,x_5)$. Zero pivots are allowed.
+[Rescaling](GeoAsymNormalize.lean) to $\max |x_i|=1$ leaves $F$ unchanged.
+The frame width is then at least one. A coordinate change bounded by
+$\varepsilon$ moves each of the three free points by at most
+$2\varepsilon$. The full width changes by at most $6\varepsilon$,
+the distances by at most $4\varepsilon$, and their [normalized values](GeoAsymFrame.lean)
+by at most $10\varepsilon$. The log-sum is 1-Lipschitz in the largest
+absolute score change, so the objective changes by at most
+$10(\max d_i+a+b)\varepsilon$.
+
+[Round to the nearest multiple of $1/n$](GeoAsymGrid.lean) on each
+face, preserving a unit coordinate. There are at most $12(2n+1)^5$
+grid points. For $n>0$, [`asym_grid_enclosure`](GeoAsymOptimal.lean)
+gives
+
+$$
+M_n-\frac{5(\max d_i+a+b)}n \le M\le M_n,
+\qquad M=\min F,\quad M_n=\min_{\text{grid } n}F .
+$$
+
+Thus the grids converge even when the minimizing configuration changes
+rank. `asym_grid_iff` also handles a zero optimum. No finite sign decision
+at exact equality follows from convergence alone.
+
+The [Python search](../src/arithmetic_tensor_geometry/asymmetric_target.py)
+starts with uniform and regional lower bounds and replayable geometric
+candidates. Floating point only proposes distributions and planar
+placements. Central reflection leaves six positive faces to cover.
+The [adaptive search](../src/arithmetic_tensor_geometry/_asymmetric_boxes.py)
+bisects the longest coordinate of a box with smallest lower bound.
+Each child retains its parent's bound. [`asym_cover_lower`](GeoAsymTarget.lean)
+justifies the center estimate with variable radii. The implementation
+also intersects distance intervals with the triangle and tour bounds
+on total width. Centers use [rational squared distances](../src/arithmetic_tensor_geometry/_asymmetric_frame.py)
+and outward bounds for the Gaussian width. The Python implementation
+and its [tests](../tests/test_asymmetric_target.py) are separate from
+the kernel proofs. The returned interval includes any unresolved search gap.
+
+### Cases with attaining formulas
+
+- If $\max(d_0 2^{d_0},d_3 2^{d_3})\le\min(d_1,d_2)$, the [exponential
+  tangents](GeoAsymSplit.lean) at $(1,0,0,1)$ and $\sum s_i\ge2$ prove
+  $M=k+\log_2(2^{d_0}+2^{d_3}+4)-a-b$. The segment $(0,1,1,0)$
+  saturates both demands. The opposite pairing works after interchanging
+  sites 1 and 3.
+- When $b=0$, try $(0,x,1,y)$ with $x,y\in[0,1]$. For capacities
+  $l,r>0$ on a two-edge path, clip $(r+\log_2(r/l))/(l+r)$ to $[0,1]$.
+  Put all length on a zero-capacity leg when available. Apply this to
+  $(d_0,d_2)$ and $(d_1,d_3)$. At $t=(x,y,1-x,1-y)$ write
+  $w_i=d_i2^{d_it_i}/(2+\sum_j2^{d_jt_j})$. Each positive leg has the
+  smaller slope of its path. For $m=\min(w_0,w_2)$ and $n=\min(w_1,w_3)$,
+  the [logarithmic tangent](GeoAsymLine.lean) changes by at least
+  $m(R-1)+n(S-1)$ where $R=s_0+s_2$ and $S=s_1+s_3$.
+  Since $R,S\ge u$ and $R+S\ge2$, this is at least $|m-n|(u-1)$.
+  Thus $a\ge|m-n|$ suffices for optimality. The proof takes the
+  endpoint or equal-slope conditions as hypotheses. The Python helper
+  checks them exactly for rational splits and can also enclose an
+  irrational optimum using rational Gibbs probabilities.
+- [`asym_equal_optimal`](GeoAsymSharp.lean) recovers the earlier
+  rhombus formula when the four capacities agree and the slope condition holds.
+
+### A computable lower bound for distinct capacities
+
+Let $\ell=\min_i d_i\ge8$, $S=\sum_i d_i^{-2}$, $T=1/\sqrt S$,
+$C=\sqrt{a^2+b^2}$ and $z=\sqrt{\sum_i s_i^2}\ge1$.
+[Weight the exponential tangents](GeoAsymRms.lean) by $d_i^{-2}$
+at the common argument $Tz\ge4$. The quadratic terms cancel and the
+mass is at least $\ell^2 S\,2^{Tz}$. Combine $au+bv\le Cz$ from Euler's
+identity with $au+bv\le a+b$. For $0\le r\le1$ and $rC\le T$,
+[`asym_rms_lower`](GeoAsymEstimate.lean) yields
+
+$$
+M\ge k+\log_2(\ell^2 S)+T-rC-(1-r)(a+b).
+$$
+
+[Branchwise monotonicity](GeoAsymCompare.lean) preserves the original
+Clifford modular comparison when every $d_i\ge1034$. At
+$d=(1034,1037,1036,1035)$, $a=9$, $b=512$, $k=1$,
+the [lower estimate](GeoAsymExample.lean) takes $r=1$. An
+[integer placement](GeoAsymWitness.lean) with crossing diagonals
+has all four scores at most $517.75$ and demand at least $512.0792$.
+Including both idle branches gives the [kernel-checked interval](GeoAsymClifford.lean)
+$8.665<M<8.671$. Neither endpoint is claimed to be attained.

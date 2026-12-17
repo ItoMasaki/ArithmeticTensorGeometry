@@ -1,5 +1,6 @@
 """Arithmetic tensor geometry and certified spectral bounds."""
 
+from .asymmetric_target import AsymmetricTargetResult, asymmetric_target_test
 from .bounds import TwoErrorBound
 from .certificates import DiagonalWitness
 from .codes import AbelianCode
@@ -34,6 +35,7 @@ __all__ = [
     "ExactFourSiteGram", "four_site_gram_exact", "four_cut_gram_exact",
     "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
     "GramTargetResult", "gram_target_test", "DiagonalTargetResult", "diagonal_target_test",
+    "AsymmetricTargetResult", "asymmetric_target_test",
     "JointCutResult", "joint_cut_test",
     "EuclideanCutCell", "EuclideanCutResult", "euclidean_cut_test",
     "exact_rank", "flatten", "restrict",
