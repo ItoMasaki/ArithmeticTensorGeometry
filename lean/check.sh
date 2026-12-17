@@ -196,7 +196,17 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoAsymData GeoAsymTriangular GeoAsymFrame GeoAsymGrid GeoAsymPrice
          GeoAsymNormalize GeoAsymOptimal GeoAsymSplit GeoAsymLine GeoAsymSharp
          GeoAsymRms GeoAsymEstimate GeoAsymTarget GeoAsymCompare
-         GeoAsymExample GeoAsymWitness GeoAsymClifford)
+         GeoAsymExample GeoAsymWitness GeoAsymClifford
+         PrecisionBatchView PrecisionBatchSlots PrecisionBatch PrecisionBatchShared
+         PrecisionRebatch PrecisionRebatchRel PrecisionRebatchCard
+         PrecisionRateLog PrecisionRebatchMenu PrecisionRebatchLog
+         PrecisionRateAmplify PrecisionRateKraft PrecisionRateSlots PrecisionRateCode
+         PrecisionRateSparse PrecisionRateZero PrecisionRatePoint PrecisionRateEvaluation
+         PrecisionRateAdjoin PrecisionRateAdjoinLabels PrecisionRateLimit
+         GeoRateLimit GeoRateLimitDistinct GeoRateGrid GeoRateWidthMap
+         GeoRateReduce GeoRateReduceMenu GeoRateReduceInteger GeoRateCriterion
+         GeoRateUniversal GeoRateSpectral GeoRateForest
+         GeoRateCounterSchedule GeoRateCounterEncode GeoRateCounterRun GeoRateCounter)
 # The full kernel check now covers over 500 files. Schedule independent
 # modules together, still compiling every module into a fresh directory.
 if [[ "${ATG_LEAN_JOBS:-2}" != 1 ]] && command -v make >/dev/null; then

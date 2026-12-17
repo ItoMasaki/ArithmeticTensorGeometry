@@ -3061,3 +3061,176 @@ such support even if the widths differ.
 [`crossing_budget_iff` and `crossing_budget_bound`](GeoBudgetBridge.lean)
 give the sharp test and its high-precision consequence for equal widths
 in real inner product spaces, with no restriction to four sites.
+
+## Normalized asymptotic comparison (v0.8.12)
+
+Fix at least two sites, a nonempty finite family of positive-width
+supports $S_i$, widths $w_i>0$ and selector price $\delta>0$. Write
+$M=|I|$, $T=\sum_i t_iw_i$, $B=\max_i x_iw_i$, $u_i(b)=\lfloor b/w_i\rfloor$
+and $P=\delta\log_2\sum_i 2^{x_iw_i/\delta}+k\delta$. Each assertion
+about a price assumes the actual modular relation
+$\mathrm{target}(S,t)\le\mathrm{supply}(S,x,k)$.
+
+### General Euclidean proof using the spectral flat theorem
+
+The geometric input is the [Euclidean flats theorem](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1279-L1291)
+and the [flat diagonal law](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L819-L831)
+of *Arithmetic tensor geometry*. The input is explicit in Lean.
+The kernel does not prove the dimension induction that supplies the flats.
+
+1. Embed the grid $G_m=\{0,\ldots,m+1\}^{m+1}$ in a modular spectral
+   $(m+1)$-flat. Restrict its functional to the distinct grid sites.
+   By the [restriction and normalization rule](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L1122-L1136),
+   the grid has a modular spectral point $\Phi_m=2^{H/\delta_m}$ where
+   $\delta_m=W(G_m)>0$. The diagonal law identifies
+   $H(D_A(2))=W(A)=\sqrt{2\pi}\,\mathbb E\max_{a\in A}g\cdot a$.
+   Thus $\Phi_m(D_A(2))=2^{W(A)/\delta_m}$ for every support $|A|\ge2$.
+   Restricting from rational tensors to the dyadic representatives retains
+   monotonicity. The [comparison definition](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L925-L949)
+   allows the same two simultaneous errors as [`ModOrder.Rel`](ModOrder.lean).
+   Its positive copy exponents can be tested on $1/r$ by cofinality.
+   This supplies [`GridPoint m`](GeoRateSpectral.lean) for every $m$.
+   **This step invokes the paper.** There is no new axiom in the Lean files.
+2. [`ModularPoint`](PrecisionRatePoint.lean) uses monotonicity, multiplicativity
+   on finite tensor products and additivity on finite direct sums. The coordinate
+   identifications for binary powers, demand and zero-selector supply give
+   $2^{T/\delta_m}\le\sum_i 2^{x_iw_i/\delta_m}$. For normalized capacities
+   at budget $n\delta_m$ the right side is at most $M2^n$.
+   Hence $T\le(n+\log_2 M)\delta_m$. Taking
+   $n\ge(\log_2 M)/\varepsilon$ gives the desired relative bound.
+   [`ModularPoint.sparse`](PrecisionRateEvaluation.lean) proves this step.
+3. [`universalRate_of_gridPoints`](GeoRateSpectral.lean) uses only
+   arbitrarily large such grids. The reductions below yield the normalized
+   [`FrontierRateTest`](PrecisionBudgetCriterion.lean) and the exact
+   log-sum inequality for every finite real inner-product placement,
+   including coincident sites when the tested widths remain positive.
+   [`high_precision_of_gridPoints`](GeoRateSpectral.lean) feeds this
+   result into the ordinary high-precision theorem, retaining the original
+   hypotheses on the spectrum, growth, radix and error.
+
+### A fixed constant for every finite family
+
+For arbitrary positive widths, [`peakRateTest_iff_fixed`](PrecisionRateAmplify.lean)
+proves the equivalence
+$$
+\begin{aligned}
+&\forall\varepsilon>0\ \exists C_\varepsilon\ \forall t,x,k,\quad
+  \mathrm{rel}\Rightarrow T\le (1+\varepsilon)(B+k\delta)+C_\varepsilon\\
+&\quad\Longleftrightarrow\quad
+  \forall t,x,k,\quad\mathrm{rel}\Rightarrow T\le B+\delta(k+\log_2 M).
+\end{aligned}
+$$
+The right side can equivalently be checked on $x=u(b)$ with right side
+$b+\delta(k+\log_2 M)$ for $b$ an integer multiple of a branch width.
+This gives a [finite witness of failure](PrecisionRateZero.lean), with a
+minimal excessive demand. It gives no uniform cutoff on the budgets.
+
+To prove the forward implication, [group](PrecisionRebatchCard.lean)
+$r$ copies of a comparison. At large power $n$, regroup the $nr$ old
+positions into $n$ positions. Encode all branch and selector names with
+$\lceil r(k+\log_2 M)\rceil$ selector bits per new position. The positions
+using a particular branch fit in batches of $r+1$, with rounding absorbed
+for large $n$. The new demand is $rt$ and the new capacity vector is
+$(r+1)x$. [Exact local selections](PrecisionBatch.lean) and
+[the transfer of modular witnesses](PrecisionRebatchRel.lean) preserve
+both error bounds with the appropriate copy exponent. Divide by $r$,
+let $r$ grow, and then send $\varepsilon$ to zero. The converse follows
+from nonnegativity. The constant works uniformly and need not be optimal.
+
+### Recovering the logarithmic price without selector bits
+
+Suppose a branch $h$ has $S_h$ equal to the whole site set and $w_h=\delta$.
+[`sparseTest_iff_logTest`](PrecisionRateSparse.lean) proves $T\le P$ for
+all comparisons **if and only if** for each $\varepsilon>0$ there are
+arbitrarily large integers $n$ at which the minimal excessive demands
+above $(1+\varepsilon)n\delta$ are excluded for $u(n\delta)$ with $k=0$.
+The same equivalence holds with `PeakRateTest`. A singleton full menu
+follows from the full-support rank bound. Otherwise use a distinct branch
+as a delimiter.
+
+- Fix an original comparison, $r>0$, and $b\ge rP+1+\sum_i w_i$.
+  Then $y=u(b)$ satisfies $y_iw_i\ge rP+1$. For a word of $Nr$
+  source positions, write $c_i$ for its multiplicities and
+  $A=\sum_i c_ix_iw_i$ for its payload cost.
+  [Allocate](PrecisionRateSlots.lean) $\lfloor c_ix_i/y_i\rfloor+1$
+  slots per branch. With $N$ large the remaining $q$ slots after one
+  delimiter satisfy $NrP\le A+q y_h\delta$.
+- The [exponential mass identity](PrecisionRateKraft.lean) over all
+  branch and selector words is $\sum 2^{A/\delta}=2^{NrP/\delta}$.
+  Consequently at most $2^{q y_h}$ words use a given $q$. Mark $q$ by
+  [a prefix of full-support slots and the delimiter](PrecisionBatchSlots.lean).
+  The full-support array carries the index within that class in addition
+  to its own payload. [All sites recover the word](PrecisionBatchShared.lean).
+  The [regrouped relation](PrecisionRateCode.lean) has demand $rt$,
+  normalized capacity $u(b)$ and selector length zero.
+- Along the good budgets choose $r$ as large as the displayed room
+  permits. If $T>P$, use any intermediate positive price $P<U<T$ to
+  choose $r=\lfloor(b-1-\sum_i w_i)/U\rfloor$ and a small tolerance
+  with $(1+\varepsilon)U<T$. This contradicts $rT\le(1+\varepsilon)b$
+  for large $b$. This argument also handles $P=0$.
+
+### Quantifiers over menus and placements
+
+The following equivalences have no spectral existence hypothesis.
+
+- [`hilbertMenuRate_iff_log`](GeoRateCriterion.lean) moves from all
+  positive menus to exact log-sum comparisons, even for families lacking
+  a full-support branch. Add one such branch and [replicate the other
+  branches](PrecisionRebatchMenu.lean) $2^b$ times. A common $b$-bit
+  target index selects the replica. After cancelling $b\delta$ on both
+  sides, the added branch contributes $2^{-b}$ to the original mass.
+  [Pass to the limit](PrecisionRebatchLog.lean). This argument uses
+  the enlarged families. It makes no assertion that a rate test on
+  an arbitrary fixed family lacking a full support implies its exact price.
+- For $N$ sites, [compress the affine span](GeoRateLimit.lean) to at
+  most $N-1$ dimensions, approximate by scaled integer tables and
+  [separate coincident rows](GeoRateLimitDistinct.lean) by distinct
+  residues. [Rate comparisons are closed](PrecisionRateLimit.lean)
+  at positive limiting widths, without uniform additive constants.
+  [Pack repeated labels](GeoRateReduce.lean) and [store duplicate
+  branch names](GeoRateReduceMenu.lean) in finitely many extra selector
+  bits. This leaves [one menu](GeoRateReduceInteger.lean) with
+  $2^N-N-1$ supports on each distinct integer table.
+- [Embed each such table](GeoRateGrid.lean) by translation and zero
+  padding into every sufficiently large $G_m$. [Support widths are
+  unchanged](GeoRateWidthMap.lean). To [adjoin unused sites](PrecisionRateAdjoinLabels.lean)
+  to a comparison, contract their supply legs with ones. Every contributing
+  old input word determines exactly one extension because all sites read
+  its tags. [The modular bounds](PrecisionRateAdjoin.lean) are unchanged.
+  Only the old zero-selector inequality is transferred, so the two full
+  widths need not agree. Its additive constant is enough at arbitrarily
+  large budgets on the smaller configuration.
+- Therefore [`universalRate_iff_grids`](GeoRateUniversal.lean) reduces
+  every finite placement to `SparseTest` on a cofinal sequence of grids.
+  Failure would persist on every sufficiently large grid. Neither the
+  grid size nor the normalized budget is bounded a priori.
+
+### Direct cases and a counterexample outside Euclidean geometry
+
+For at most three sites the existing comparison proves the sparse test.
+[`GeoRateForest`](GeoRateForest.lean) handles supports mapped to directed
+forest edges by a site coloring. Each child is unique and levels strictly
+increase. An edge following another must have length at most half the
+total width or at most the preceding edge length. Put each child on a
+line on the side of its parent with more room. The available distance
+is at least both half the interval and the preceding edge length.
+In particular every support of size at least two can have an exclusive
+site, with arbitrary overlaps elsewhere. These proofs do not use grid points.
+
+The [Hamming square](GeoFourMetric.lean) is a cut metric with unit sides
+and diagonals of length two, impossible in a real inner product space.
+For every positive $r$ the [repeated Clifford network](GeoRateCounterRun.lean)
+[batches its wires](GeoRateCounterSchedule.lean) and [encodes them](GeoRateCounterEncode.lean)
+without additional selector bits beyond $r$. At $n=517r$ and $k=r$,
+normalized capacities are $(1034r,1034r,1034r,1034r,517r,517r)$.
+Diagonal demands $(9r,512r)$ cost $1042r$ against $(n+k)\delta=1036r$.
+At tolerance $1/259$ the threshold is $1040r$. Reducing to $(8r+1,512r)$
+gives a [minimal excessive demand with an actual comparison](GeoRateCounter.lean).
+
+The [Python helper](../src/arithmetic_tensor_geometry/rate_obstruction.py)
+checks the strict fixed-constant price inequality. For rational
+$(T-B)/\delta-k=p/q$, compare $2^p$ and $M^q$. Powers of two are
+handled exactly. For large exponents, refine rigorous intervals for
+$\log_2 M$ until the sign is determined. Unless $M$ is a power of two,
+unique factorization rules out equality with a rational number.
+The returned witness requires a separate modular comparison.

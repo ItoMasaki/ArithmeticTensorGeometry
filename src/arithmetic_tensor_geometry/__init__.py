@@ -23,6 +23,7 @@ from .lean import lean_certificate, lean_error_certificate
 from .linear import exact_rank, flatten, restrict
 from .product import SharedIndex, SharedProduct
 from .quad import ExactFourSiteBound, four_site_bound_exact
+from .rate_obstruction import RateObstruction, rate_obstruction
 from .search import SpectralBounds, search_bounds
 from .supply_budget import (
     SupplyBudget,
@@ -43,6 +44,7 @@ __all__ = [
     "GramTargetResult", "gram_target_test", "DiagonalTargetResult", "diagonal_target_test",
     "AsymmetricTargetResult", "asymmetric_target_test",
     "SupplyBudget", "budget_capacities", "minimal_excess_demands", "normalize_supply",
+    "RateObstruction", "rate_obstruction",
     "JointCutResult", "joint_cut_test",
     "EuclideanCutCell", "EuclideanCutResult", "euclidean_cut_test",
     "exact_rank", "flatten", "restrict",
