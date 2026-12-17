@@ -2726,3 +2726,120 @@ The Lean proofs cover the real-valued formulas. The Python algorithms
 are [tested separately](../tests/test_gaussian_width.py), including
 relabeling, independent outward normals and distances on both sides
 of the planar boundary.
+
+## Geometric target certificates (v0.8.9)
+
+### Exact and finite families of distributions
+
+For a distance table $D$ with positive semidefinite anchored Gram matrix,
+write $\delta=\operatorname{gramWidth}(D)$ and let $m_j$ be the seven
+unoriented masses recovered by the v0.8.7 inverse formulas.
+[`gram_mass_eq`](GeoGramSurplus.lean) identifies each mass with the
+corresponding folded cut weight. At positive width $q_j=m_j/\delta$
+is a probability distribution. With $A$ the matrix `cutPayoff` of a
+fixed comparison, the price gap is
+
+$$
+R-T=\delta\log_2\sum_i 2^{\sum_j q_j A_{ji}}
+=\max_{p\in\Delta_I}\sum_j m_j
+\left(H_2(p)+\sum_i p_i A_{ji}\right).
+$$
+
+[`gram_gibbs_eq`](GeoGramSurplus.lean) proves attainment by the Gibbs
+distribution of the column scores. [`gram_weighted_target_iff`](GeoGramTarget.lean)
+requires nonnegative weighted surplus for every modular comparison and
+every realizable table. A branch distribution can depend on both. The
+zero-width case has zero gap and requires no division by a positive scale.
+
+For nonempty supports, translation, compression and dilation reduce
+positive-width profiles to [anchored placements of width one](GeoGramCompact.lean)
+in three coordinates per site. The diameter is at most one and Gaussian
+width is continuous even at collisions. This set is compact, hence the
+[minimum normalized margin](GeoGramMinimum.lean) is attained.
+[`gram_threshold_iff`](GeoGramTarget.lean) tests a proposed margin $b$
+on distance tables of Gaussian width one.
+
+For every $\varepsilon>0$, [`joint_finite_approx`](GeoGramFinite.lean)
+selects finitely many branch distributions by compactness of the cut
+simplex. [`gram_finite_target_iff`](GeoGramTarget.lean) gives the
+following equivalent condition for the geometric target question.
+
+1. Fix any valid modular comparison and any $\varepsilon>0$.
+2. Select a finite family of branch distributions.
+3. For every PSD distance table of width one, at least one member must
+   have weighted surplus at least $-\varepsilon$.
+
+The family precedes the distance table in this quantifier order. The
+remaining domain of distance tables is continuous. If the gap is strictly
+above $b$ at every normalized placement, `gram_cover_of_strict` gives a
+finite family at $b$ itself. The [examples](GeoGramComparison.lean)
+apply this to actual modular comparisons. The general sign of the
+margin for all modular comparisons remains open.
+
+### A sharp family with two diagonal demands
+
+The four side branches on $01,03,12,23$ each carry $d$ bits. The two
+diagonal branches carry zero bits. Demand $a,b\ge0$ on $02,13$, and let
+$k$ be the selector cost. Put $C=\sqrt{a^2+b^2}$ and $L=4\cdot2^{d/2}$.
+When
+
+$$
+d\ge 8,\qquad 2C\le d\,L/(L+2),
+$$
+
+[`side_margin_iff`](GeoRmsSharp.lean) gives the exact greatest uniform
+coefficient in $T+m\delta\le R$ as $m=k+\log_2(L+2)-C$.
+
+To see why, divide the sides by $\delta>0$ and let $r$ be their root
+mean square. The cycle bound implies $r\ge 1/2$. The [quadrilateral
+identity and Cauchy–Schwarz](GeoRmsGeometry.lean) bound the normalized
+demand by $2Cr$. At $d\ge8$ a [global tangent inequality](GeoRmsMass.lean)
+gives $\sum_{i=1}^4 2^{d s_i}\ge4\cdot 2^{d r}$, where $s_i$ are the
+normalized sides. This step uses the tangent at $r^2$ in the **squared**
+side variable, including small or zero sides. The [two-group Gibbs
+bound](GeoRmsSlope.lean) at $r=1/2$ and the slope hypothesis then give
+the claimed [lower estimate](GeoRmsPrice.lean).
+
+The [rhombus](GeoRmsRhombus.lean) with half-diagonals $a,b$ has full
+width $2C$ and normalized sides $1/2$. Every inequality is tight there.
+When both demands vanish any nontrivial rhombus works. Outside the
+slope regime, the same witness bounds the optimum from above, and a
+[universal lower estimate](GeoRmsBaseline.lean) replaces $C$ by $a+b$.
+The two bounds coincide if either demand vanishes.
+
+### Two different strict improvements
+
+- [Clifford comparison](GeoRmsClifford.lean). For $(a,b,d,k)=(9,512,1034,1)$
+  the sharp coefficient is $1+\log_2(4\cdot 2^{517}+2)-\sqrt{262225}$
+  and exceeds $7.92$. The previous [product region](GeoRmsRegionGap.lean)
+  includes the masses $(0,3,0,3,2,0,2)$ with Gram determinant $-6400$ and
+  margin below five. No refinement covering that whole region can reach
+  five. Here the Euclidean constraint already explains the gain.
+- [Full width versus PSD alone](GeoGramSeparation.lean). Demand one bit
+  on each of the six pairs, offer eight bits on each and pay one selector
+  bit. The optimal uniform margin for cuts with PSD pair data is
+  $1+\log_2 12$. Six equal distances of one and the upper cut width of
+  two attain that value. The [strict exponential estimate](GeoGramEqual.lean)
+  rules out equality for every normalized geometric placement using the
+  exact regular tetrahedron width. Compact attainment turns this pointwise
+  strict inequality into a uniform improvement. Its size is not evaluated.
+
+### Python certificates
+
+[`gram_target_test`](../src/arithmetic_tensor_geometry/gram_target.py)
+uses rational squared distances and ignores any supplied cut total.
+After rescaling to diameter one it combines the seven cut terms into
+signed coefficients of distances and full width, collecting proportional
+square roots before rounding. Outward bounds on the scores and monotonicity
+of the log-sum give a normalized margin interval of span at most
+$2^{-\mathrm{precision}}$. At width zero it reports the exact gap zero.
+
+[`diagonal_target_test`](../src/arithmetic_tensor_geometry/diagonal_target.py)
+returns a lower bound over all configurations and an upper bound from
+a replayable placement. When `sharp` is true the span is at most
+$2^{-\mathrm{precision}}$. Otherwise there can also be a gap between the
+analytic bounds. The [pointwise tests](../tests/test_gram_target.py)
+and [uniform tests](../tests/test_diagonal_target.py) exercise the Python
+implementations separately from the Lean proofs. A negative price gap
+only yields a counterexample to a modular target claim if the corresponding
+modular comparison has also been established.

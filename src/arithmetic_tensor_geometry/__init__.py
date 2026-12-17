@@ -1,8 +1,9 @@
-"""Planar arithmetic tensor geometry and certified spectral bounds."""
+"""Arithmetic tensor geometry and certified spectral bounds."""
 
 from .bounds import TwoErrorBound
 from .certificates import DiagonalWitness
 from .codes import AbelianCode
+from .diagonal_target import DiagonalTargetResult, diagonal_target_test
 from .dual import ExactFourSiteQuote, four_site_quote_exact, optimize_four_site_quote_exact
 from .euclidean import EuclideanCutCell, EuclideanCutResult, euclidean_cut_test
 from .exact import (
@@ -15,6 +16,7 @@ from .exact import (
 from .exact_bounds import ExactTwoErrorBound
 from .geometry import convex_hull, diameter, half_perimeter
 from .gram import ExactFourSiteGram, four_cut_gram_exact, four_site_gram_exact
+from .gram_target import GramTargetResult, gram_target_test
 from .joint import JointCutResult, joint_cut_test
 from .lean import lean_certificate, lean_error_certificate
 from .linear import exact_rank, flatten, restrict
@@ -31,6 +33,7 @@ __all__ = [
     "ExactFourSiteBound", "four_site_bound_exact",
     "ExactFourSiteGram", "four_site_gram_exact", "four_cut_gram_exact",
     "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
+    "GramTargetResult", "gram_target_test", "DiagonalTargetResult", "diagonal_target_test",
     "JointCutResult", "joint_cut_test",
     "EuclideanCutCell", "EuclideanCutResult", "euclidean_cut_test",
     "exact_rank", "flatten", "restrict",

@@ -42,6 +42,52 @@ $$
 
 平面上では $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.9　グラム行列と厳密な全幅を利用した4点配置の TargetTest の強化
+
+**Clifford 比較で、すべてのユークリッド4点配置に共通する最良の余裕を求めました。** 需要価格を $T$、供給価格を $R$、4点全体のガウス平均幅を $\delta$ とします。対角線 $02,13$ にそれぞれ9ビットと512ビットを要求し、外周4辺に各1034ビット、対角線2分岐に各0ビット、選択に1ビットを用いる[モジュラー比較](lean/GeoFourCounterexample.lean)が対象です。
+
+$$
+T+b_\star\delta\le R,\qquad
+b_\star=1+\log_2(4\cdot 2^{517}+2)-\sqrt{9^2+512^2}
+\simeq 7.92090454696 .
+$$
+
+[この係数はこれ以上大きくできません](lean/GeoRmsClifford.lean)。点を順に $(9,0),(0,512),(-9,0),(0,-512)$ と置いた[ひし形](lean/GeoRmsRhombus.lean)で等号になります。式の $+2$ は、供給が0ビットの2分岐も指数和に1ずつ寄与するためです。
+
+| 同じ比較での評価 | 全幅1あたりの余裕 |
+| --- | --- |
+| v0.8.6 の6領域による証明 | 4以上 |
+| 積の制約だけで許される[非ユークリッド配置の例](lean/GeoRmsRegionGap.lean) | 5未満。グラム行列式は $-6400$ |
+| v0.8.9 のユークリッド配置全体での最小値 | 約7.920904547 |
+
+### 全幅を固定すると何が変わるか
+
+[別のモジュラー比較](lean/GeoGramSeparation.lean)では、6組の各ペアに1ビットを要求し、各ペアの供給を8ビット、選択を1ビットとします。グラム行列の半正定値性だけを課したカット重みでは、6距離がすべて1、全幅が2のときに最小値 $1+\log_2 12$ を取ります。しかし正四面体の全幅は約1.82452です。全幅の一致まで課すと、**全配置に共通する最小値が厳密に増加する**ことを証明しました。この例の改善幅の数値は未確定です。
+
+[`gram_weighted_target_iff`](lean/GeoGramTarget.lean) は、各モジュラー比較について、6距離から復元した7つの重みでカットごとの余裕を加重平均する条件と幾何学的な `TargetTest` の同値性を示します。[ギブス分布](lean/GeoGramSurplus.lean)がこの平均を最大化します。共有範囲が空でない場合は、任意の正の許容誤差に対して有限個の分布を選び、全幅1の全配置を覆えます。配置全体に対する確認は残ります。任意のモジュラー比較で `TargetTest` が成立するかは引き続き未解決です。
+
+### Python で全配置の評価と等号例を照合する
+
+```python
+from arithmetic_tensor_geometry import diagonal_target_test, gram_target_test
+
+bound = diagonal_target_test(9, 512, 1034, selector_bits=1)
+print(bound.status, bound.sharp)            # certified True
+print(round(float(bound.margin_lower), 9))  # 7.920904547
+
+demand = [((0, 2), 9), ((1, 3), 512)]
+sides = [(0, 1), (0, 3), (1, 2), (2, 3)]
+supply = [(e, 1034) for e in sides] + [((0, 2), 0), ((1, 3), 0)]
+point = gram_target_test(bound.witness, demand, supply, 1, precision=96)
+assert bound.margin_lower <= point.margin_upper
+assert point.margin_lower <= bound.margin_upper
+```
+
+- [`gram_target_test`](src/arithmetic_tensor_geometry/gram_target.py) は、平方距離が有理数の**指定した1配置**について任意の需要と供給を評価します。カット重みから入力した場合も、全幅は6距離から計算し直します。全幅0では価格差も0とします。
+- [`diagonal_target_test`](src/arithmetic_tensor_geometry/diagonal_target.py) は、両対角線の需要、等容量の外周4辺と0ビットの2分岐という条件で**全配置**を評価します。`sharp=True` のとき `witness` が最小値を達成します。それ以外では保証された下界とひし形による上界を返します。
+
+いずれも有理数の上下界から `certified`、`violated`、`undecided` を判定します。判定対象は指定した価格不等式です。モジュラー比較自体の成立には別の証明が必要です。[一般の係数条件と証明の詳細](lean/README.md#geometric-target-certificates-v089)も参照してください。
+
 ## v0.8.8　グラム行列とガウス平均幅による4点配置の全幅の厳密評価
 
 **ユークリッド空間で実現できる6距離から、4点全体の幅を一意に計算できます。** 例えば一辺1の正四面体では、同じ6距離を与えるカット重みの全幅は $[3/2,2]$ の範囲を動きます。そのうち幾何学的に正しい値は
