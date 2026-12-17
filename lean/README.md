@@ -4,6 +4,10 @@ Run `bash lean/check.sh` from the repository root with Lean and Lake 4.19.0 on P
 The script uses mathlib v4.19.0 at the pinned revision, downloading the needed
 precompiled dependencies into a separate checkout. Set `MATHLIB_DIR` to reuse
 an existing checkout at that revision. No generated proof objects are committed.
+With `make` available, the checker compiles two independent modules at a
+time by default. Set `ATG_LEAN_JOBS=1` for serial compilation or choose
+a larger positive integer on machines with enough memory. Each run
+starts in an empty output directory and audits all registered modules.
 
 ## Basic theorems
 
@@ -2624,3 +2628,101 @@ settles full compatibility once the pairs are realizable.
 one three-dimensional realization. The resulting `gram_target_iff`
 reduces the geometric target question to a condition on full profiles.
 It leaves the price inequality for arbitrary comparisons open.
+
+## Four-site Gaussian width (v0.8.8)
+
+For a nonnegative symmetric hollow table $D$ let $G$ be the anchored
+Gram matrix from v0.8.7. The new
+[`gram_width_realization`](GeoGaussWidth.lean) gives an exact test
+for a prescribed width $\delta$ in dimension $n$. The three conditions
+are $G\succeq0$, $\operatorname{rank}G\le n$ and
+$\delta=\operatorname{gramWidth}(D)$. The scalar formula needs no choice
+of a factor of $G$. When the input is a cut measure, `gram_full_width_iff`
+reduces the test to $\det G\ge0$ and equality of the total mass with
+this same width.
+
+### Scalar formula
+
+Write $Q_{ij}=D_{ij}^2$. For each unordered edge $ij$ let $k,\ell$
+be the other two sites. Define
+
+$$
+L=Q_{ij},\quad U=(Q_{ik}+L-Q_{jk})/2,\quad
+V=(Q_{i\ell}+L-Q_{j\ell})/2,\quad
+W=(Q_{ik}+Q_{i\ell}-Q_{k\ell})/2 .
+$$
+
+Projecting off the edge gives a two-by-two Gram matrix with diagonal
+$Q_{ik}-U^2/L,Q_{i\ell}-V^2/L$ and off-diagonal $W-UV/L$.
+For strict triangle inequalities the [edge formula](GeoGaussEdges.lean)
+is
+
+$$
+\theta_{ij}=\arccos\!\left(
+\frac{UV-LW}{\sqrt{(LQ_{ik}-U^2)(LQ_{i\ell}-V^2)}}\right),
+\qquad
+\Delta=\sum_{i<j}\frac{D_{ij}\theta_{ij}}{2\pi}.
+$$
+
+The sign selects the **exterior** dihedral angle. The formula also
+covers coplanar points with no collinear triple. An edge supporting the
+hull contributes half its length, while a line separating the other
+two vertices contributes zero. A [tight triangle](GeoGaussFlat.lean)
+forces the singleton mass of its middle site to vanish. The width
+then equals the largest triangle half-perimeter, even for coincident
+sites. This branch avoids every zero-length edge and zero projected
+face direction.
+
+### From the Gaussian integral to the edge sum
+
+1. Translate the cone where site $i$ uniquely maximizes
+   $\langle z,p_i\rangle$ by evaluating its indicator at $Z+t p_i$.
+   [Differentiating the shifted Gaussian density](GeoGaussTilt.lean)
+   at zero gives the integral of $\langle z,p_i\rangle$ over that cone.
+2. [Telescope the three half-space indicators](GeoGaussVertex.lean).
+   For each moving face, [resample the edge component](GeoGaussSplit.lean)
+   as an independent standard Gaussian. The [one-dimensional difference
+   quotient](GeoGaussSlice.lean) is bounded by the displacement speed
+   times the density at zero. Nonzero residual directions give locally
+   constant remaining indicators almost everywhere, justifying
+   [dominated convergence](GeoGaussCone.lean).
+3. The remaining two projections have a [joint law determined by
+   their Gram matrix](GeoGaussWedge.lean). The [polar integral on the
+   plane](GeoGaussPolar.lean) gives the sector probability
+   $\theta_{ij}/(2\pi)$, including both endpoint angles.
+4. Multiplication by $\sqrt{2\pi}$ cancels the scalar density at zero.
+   [Summing over the four cones](GeoGaussSupport.lean) omits only a
+   null tie set. The two directed coefficients on each edge sum to
+   $\langle p_i-p_j,p_i-p_j\rangle/D_{ij}=D_{ij}$.
+   Congruence then extends the result to arbitrary real inner product
+   spaces by compression to three coordinates.
+
+[`gram_distance_target_iff`](GeoGaussTarget.lean) expresses the geometric
+target question using only PSD distance data and the original modular
+comparisons. On two or three sites, `gramPrice` uses the sum of ordered
+distances divided by $2(|S|-1)$. It is zero for at most one site and
+uses `gramWidth` for the full support. The equivalence does not prove
+the price inequality for every comparison.
+
+For the [unit tetrahedron](GeoGaussExample.lean) the width is
+$3\arccos(-1/3)/\pi$, strictly between $3/2$ and $2$. In the earlier
+`equidistantCuts` family, `equidistant_gram_full_iff` identifies the
+unique singleton mass $t=\Delta-3/2$. Each balanced mass is $2-\Delta$.
+
+### Evaluating the formula
+
+[Python](../src/arithmetic_tensor_geometry/gram.py) uses the planar
+convex hull in ranks zero through two and exact SymPy angles in rank
+three. For rational squared distances, [outward rounding](../src/arithmetic_tensor_geometry/_gram_bounds.py)
+uses integer square roots. In rank three it computes squared sine and
+cosine before rounding, reflects to an angle at most $\pi/4$ and uses
+the half-angle tangent. An alternating arctangent series with a
+first-omitted-term bound and Machin's identity enclose the angles and
+$\pi$. Precision increases until the **absolute** span is at most
+$2^{-\mathrm{bits}}$. An enclosure containing a proposed width cannot
+by itself establish equality unless it collapses to that width.
+
+The Lean proofs cover the real-valued formulas. The Python algorithms
+are [tested separately](../tests/test_gaussian_width.py), including
+relabeling, independent outward normals and distances on both sides
+of the planar boundary.

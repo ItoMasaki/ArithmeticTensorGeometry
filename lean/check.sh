@@ -14,6 +14,7 @@ done
 cd "$mathlib"
 [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Expected mathlib $rev" >&2; exit 1; }
 if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/PolarCoord.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Probability/Distributions/Gaussian.olean ||
       ! -f .lake/build/lib/lean/Mathlib/MeasureTheory/Measure/Haar/InnerProductSpace.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/InnerProductSpace/PiL2.olean ||
@@ -45,6 +46,7 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/LinearAlgebra/Matrix/PosDef.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/Log/Basic.olean ]]; then
   lake exe cache get Mathlib/Probability/Distributions/Gaussian.lean \
+    Mathlib/Analysis/SpecialFunctions/PolarCoord.lean \
     Mathlib/MeasureTheory/Measure/Haar/InnerProductSpace.lean \
     Mathlib/Analysis/InnerProductSpace/PiL2.lean Mathlib/Analysis/InnerProductSpace/Projection.lean \
     Mathlib/MeasureTheory/Integral/Bochner/Set.lean \
@@ -180,10 +182,36 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoRegionBias GeoRegionClifford GeoRegionExample GeoRegionReplay
          GeoGramData GeoGramMinors GeoGramMetric GeoGramNegative
          GeoGramRank GeoGramRealize GeoGramCut GeoGramWidths GeoGramFull
-         GeoGramInterval GeoGramScale GeoGramExamples GeoGramAmbiguity)
-for name in "${modules[@]}"; do
-  lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
-done
+         GeoGramInterval GeoGramScale GeoGramExamples GeoGramAmbiguity
+         GeoGaussData GeoGaussTilt GeoGaussSplit GeoGaussSlice GeoGaussCone
+         GeoGaussPolar GeoGaussWedge GeoGaussEdges GeoGaussVertex GeoGaussSupport
+         GeoGaussFlat GeoGaussExample GeoGaussWidth GeoGaussTarget)
+# The full kernel check now covers over 500 files. Schedule independent
+# modules together, still compiling every module into a fresh directory.
+if [[ "${ATG_LEAN_JOBS:-2}" != 1 ]] && command -v make >/dev/null; then
+  sources=()
+  for name in "${modules[@]}"; do sources+=("$proofs/$name.lean"); done
+  {
+    printf 'modules := %s\n' "${modules[*]}"
+    cat <<'MAKE'
+.PHONY: all $(modules)
+all: $(modules)
+$(modules):
+	@lean -DwarningAsError=true -R "$$proofs" -o "$$out/$@.olean" "$$proofs/$@.lean" > "$$out/$@.log" 2>&1 || { cat "$$out/$@.log"; exit 1; }
+MAKE
+    awk -v names="${modules[*]}" '
+      BEGIN { n = split(names, a); for (i = 1; i <= n; i++) localmod[a[i]] = 1 }
+      FNR == 1 { mod = FILENAME; sub(/^.*\//, "", mod); sub(/\.lean$/, "", mod) }
+      $1 == "import" && $2 in localmod { print mod ": " $2 }
+    ' "${sources[@]}"
+  } > "$out/Makefile"
+  proofs="$proofs" out="$out" make -f "$out/Makefile" -j "${ATG_LEAN_JOBS:-2}" all
+  for name in "${modules[@]}"; do cat "$out/$name.log"; done | tee -a "$out/log"
+else
+  for name in "${modules[@]}"; do
+    lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
+  done
+fi
 for path in "${inputs[@]}"; do
   echo "Checking $path"
   lean -DwarningAsError=true "$path" | tee -a "$out/log"

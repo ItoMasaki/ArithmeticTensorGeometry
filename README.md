@@ -40,7 +40,42 @@ D_I(d)=\sum_{j=1}^d\bigotimes_{i\in I} e_j,\qquad
 w(Y)=\sum_\nu\Delta(I_\nu)\log_2 d_\nu .
 $$
 
-$\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
+平面上では $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
+
+## v0.8.8　グラム行列とガウス平均幅による4点配置の全幅の厳密評価
+
+**ユークリッド空間で実現できる6距離から、4点全体の幅を一意に計算できます。** 例えば一辺1の正四面体では、同じ6距離を与えるカット重みの全幅は $[3/2,2]$ の範囲を動きます。そのうち幾何学的に正しい値は
+$3\arccos(-1/3)/\pi \simeq 1.824520343908178$ です。[Lean で両端との厳密な不等式も証明しました](lean/GeoGaussExample.lean)。
+
+標準ガウスベクトルを $Z$ とし、2点の幅がその距離になるよう正規化します。四面体では、辺 $ij$ に接する2面の**外向き法線のなす角**を $\theta_{ij}$ とすると、全幅は次の式になります。
+
+$$
+\Delta=\sqrt{2\pi}\,\mathbb E\max_i\langle Z,p_i\rangle
+=\frac{1}{2\pi}\sum_{i<j}D_{ij}\theta_{ij}.
+$$
+
+[各角度](lean/GeoGaussEdges.lean)は辺方向の成分を取り除いた2本のベクトルのグラム行列から求めます。平面上では凸包の半周長、直線上では両端の距離、全点が重なれば0です。[一般定理](lean/GeoGaussWidth.lean)は頂点の重複を含み、周囲の空間の次元に依存しません。
+
+```python
+from arithmetic_tensor_geometry import four_site_gram_exact, four_cut_gram_exact
+
+r = four_site_gram_exact([1] * 6)
+print(r.cut_width_interval)                # (3/2, 2)
+print(r.gaussian_width)                    # 3*acos(-1/3)/pi
+lo, hi = r.gaussian_width_bounds(bits=80)
+assert hi - lo <= 2**-80
+
+p = four_cut_gram_exact(r.geometric_cut_masses)
+assert p.matches_gaussian_width is True
+q = four_cut_gram_exact(r.cut_masses(2))
+assert q.realizable and q.matches_gaussian_width is False
+```
+
+- `gaussian_width` は厳密な SymPy 式を返します。実現不能な距離には `None` を返します。
+- `gaussian_width_bounds(bits)` は平方距離がすべて有理数の場合に、幅が $2^{-\mathrm{bits}}$ 以下の有理数区間を返します。
+- `geometric_cut_masses` は全幅から7つの無向カット重みを復元します。`matches_gaussian_width` は入力したカット重みとの整合性を判定します。重みを入力していない場合や一致を確定できない場合は `None` です。
+
+[`gram_distance_target_iff`](lean/GeoGaussTarget.lean) で、幾何学的な `TargetTest` を、グラム行列が半正定値となる距離表上の価格不等式に帰着しました。全共有範囲の価格を距離だけで表せます。任意のモジュラー比較に対する価格不等式の証明は引き続き課題です。[証明の流れと有理数区間の計算法](lean/README.md#four-site-gaussian-width-v088)も参照してください。
 
 ## v0.8.7　グラム行列の半正定値性を利用したユークリッド4点配置の実現可能性判定
 

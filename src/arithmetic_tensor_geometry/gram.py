@@ -1,4 +1,4 @@
-"""Exact Euclidean realization of the six distances on four labeled sites."""
+"""Euclidean realization and normalized Gaussian width from six distances."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
@@ -7,8 +7,9 @@ from itertools import combinations
 
 import sympy as sp
 
+from ._gram_bounds import half_perimeter_bounds, tetrahedron_bounds
 from ._gram_factor import gram_factor
-from .exact import exact_number, half_perimeter_exact, sign
+from .exact import convex_hull_exact, exact_number, sign
 from .product import _FOUR_CUTS, _integer
 
 _PAIRS = tuple(combinations(range(4), 2))
@@ -58,13 +59,86 @@ class ExactFourSiteGram:
         w = sp.ImmutableMatrix(self.obstruction)
         return sp.simplify((w.T * self.squared_distances * w)[0, 0])
 
+    def _hull_squares(self):
+        points = [point + (sp.S.Zero,) * (2 - len(point)) for point in self.coordinates]
+        hull = [points.index(point) for point in convex_hull_exact(points)]
+        return tuple(self.squared_distances[hull[i-1], j] for i, j in enumerate(hull))
+
     @property
     def planar_width(self) -> sp.Expr | None:
         """Geometric half-perimeter, defined for realizations of rank at most two."""
         if not self.planar:
             return None
-        points = [point + (sp.S.Zero,) * (2 - len(point)) for point in self.coordinates]
-        return sp.simplify(half_perimeter_exact(points))
+        return sp.simplify(sum(map(sp.sqrt, self._hull_squares())) / 2)
+
+    def _edge_terms(self):
+        """Squared length L and exterior cosine N/sqrt(M) on each edge."""
+        q = self.squared_distances
+        for i, j in _PAIRS:
+            k, l = (v for v in range(4) if v != i and v != j)
+            length2 = q[i, j]
+            u = (q[i, k] + length2 - q[j, k]) / 2
+            v = (q[i, l] + length2 - q[j, l]) / 2
+            w = (q[i, k] + q[i, l] - q[k, l]) / 2
+            # Project the two face directions off ij. The outward normals
+            # make the supplementary angle, hence the negated inner product.
+            n = u*v - length2*w
+            m = (length2*q[i, k] - u**2) * (length2*q[i, l] - v**2)
+            yield length2, n, m
+
+    @property
+    def gaussian_width(self) -> sp.Expr | None:
+        """Exact sqrt(2*pi) times the expected maximum Gaussian projection.
+
+        Use the convex hull in dimensions 0 to 2. In dimension 3 the
+        exterior angles are in radians and every edge occurs exactly once.
+        Unrealizable distances have no geometric width.
+        """
+        if self.dimension != 3:
+            return self.planar_width
+        total = sum(sp.sqrt(length2) * sp.acos(sp.simplify(n / sp.sqrt(m)))
+                    for length2, n, m in self._edge_terms())
+        return total / (2 * sp.pi)
+
+    def gaussian_width_bounds(self, bits: int = 64) -> tuple[sp.Rational, sp.Rational] | None:
+        """Rational enclosure of absolute span at most 2**-bits.
+
+        Requires rational squared distances. The result is None when
+        realization fails. All rounding is outward, including for pi.
+        """
+        bits = _integer(bits, "bits")
+        if not self.realizable:
+            return None
+        if not all(d.is_Rational for d in self.squared_distances):
+            raise ValueError("bounds require rational squared distances")
+        if self.planar:
+            return half_perimeter_bounds(self._hull_squares(), bits)
+        return tetrahedron_bounds(tuple(self._edge_terms()), bits)
+
+    @property
+    def matches_gaussian_width(self) -> bool | None:
+        """Whether the supplied cut profile is geometric.
+
+        None means no cut profile was supplied or equality is unresolved.
+        Containment in a numerical interval never certifies equality.
+        """
+        if self.supplied_width is None:
+            return None
+        if not self.realizable:
+            return False
+        delta = sp.expand_mul(self.supplied_width - self.gaussian_width)
+        if delta == 0:
+            return True
+        if delta.is_Rational:
+            return False
+        if self.supplied_width.is_Rational and all(d.is_Rational for d in self.squared_distances):
+            lo, hi = self.gaussian_width_bounds(128)
+            if not lo <= self.supplied_width <= hi:
+                return False
+            return True if lo == hi else None
+        if delta.is_algebraic is True:
+            return sign(delta) == 0
+        return None
 
     def _half_perimeters(self):
         d = {ij: sp.sqrt(self.squared_distances[ij]) for ij in _PAIRS}
@@ -89,13 +163,20 @@ class ExactFourSiteGram:
     def cut_masses(self, width) -> tuple[sp.Expr, ...]:
         """Recover the seven unoriented masses at a prescribed full width."""
         w = _nonnegative(width)
-        triangles, cycles = self._half_perimeters()
-        masses = tuple(sp.simplify(w - v) for v in triangles) + tuple(
-            sp.simplify(v - w) for v in cycles
-        )
+        masses = tuple(map(sp.simplify, self._masses(w)))
         if any(sign(v) < 0 for v in masses):
             raise ValueError("no nonnegative cut masses have the given distances and full width")
         return masses
+
+    def _masses(self, w):
+        triangles, cycles = self._half_perimeters()
+        return tuple(w - v for v in triangles) + tuple(v - w for v in cycles)
+
+    @property
+    def geometric_cut_masses(self) -> tuple[sp.Expr, ...] | None:
+        """The seven Gaussian masses, in four_cut_gram_exact order."""
+        w = self.gaussian_width
+        return None if w is None else self._masses(w)
 
 
 def _nonnegative(value) -> sp.Expr:
@@ -152,7 +233,7 @@ def four_cut_gram_exact(weights: Iterable) -> ExactFourSiteGram:
     """Test pair distances from cut masses in order 0, 1, 2, 3, 01, 02, 03.
 
     Each mass counts both orientations. Realizability here concerns pair
-    distances only. The full-set width needs an additional check.
+    distances only. Use matches_gaussian_width to test the full profile.
     """
     masses = tuple(map(_nonnegative, weights))
     if len(masses) != len(_FOUR_CUTS):
