@@ -32,6 +32,9 @@ jobs:
           python -m pip install 'torch>=2.2' --index-url https://download.pytorch.org/whl/cpu
           python -c 'import torch; print(torch.__version__)'
       - run: python -m unittest discover -s tests -v
+      - name: Test PyTorch optimization and gradients
+        if: matrix.python == '3.12'
+        run: python -m unittest discover -s tests_torch -v
       - run: python examples/verify.py
       - run: python examples/exact.py
       - run: python examples/search_bounds.py

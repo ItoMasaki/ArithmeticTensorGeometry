@@ -2945,7 +2945,7 @@ $$
 M\ge k+\log_2(\ell^2 S)+T-rC-(1-r)(a+b).
 $$
 
-[Branchwise monotonicity](GeoAsymCompare.lean) preserves the original
+[Branchwise monotonicity](GeoSupplyMono.lean) preserves the original
 Clifford modular comparison when every $d_i\ge1034$. At
 $d=(1034,1037,1036,1035)$, $a=9$, $b=512$, $k=1$,
 the [lower estimate](GeoAsymExample.lean) takes $r=1$. An
@@ -2953,3 +2953,111 @@ the [lower estimate](GeoAsymExample.lean) takes $r=1$. An
 has all four scores at most $517.75$ and demand at least $512.0792$.
 Including both idle branches gives the [kernel-checked interval](GeoAsymClifford.lean)
 $8.665<M<8.671$. Neither endpoint is claimed to be attained.
+
+## Scalar budgets for the high-precision bound (v0.8.11)
+
+Fix a finite site set and a nonempty finite family of supports $S_i$.
+Write $T(t)=\sum_i w_it_i$ for demand, $B(x)=\max_i w_ix_i$ for the
+peak branch cost, and $k\delta$ for the separate selector cost.
+All comparison tests below quantify over actual modular relations
+$\mathrm{target}(S,t)\le\mathrm{supply}(S,x,k)$. No cut relaxation
+is substituted for that premise.
+
+### Exact reduction with the same additive constant
+
+For $w_i>0$ and $b\ge0$, put $u_i(b)=\lfloor b/w_i\rfloor$.
+The equivalence $B(x)\le b\iff x\le u(b)$ gives
+$x\le u(B(x))$, $B(u(B(x)))=B(x)$ and $u(B(u(b)))=u(b)$.
+[Coordinate selection](GeoSupplyMono.lean) embeds the original comparison
+in the larger supply. As the maximum is attained at some branch, the
+following tests are equivalent for each fixed $C$.
+
+- The [original branch condition](PrecisionBudget.lean) asks for some $i$
+  with $T(t)\le w_ix_i+k\delta+C$ whenever the relation holds.
+- `PeakTest` asks for $T(t)\le B(x)+k\delta+C$ on the same relations.
+- [`BudgetTest`](PrecisionBudgetNormalize.lean) checks only supplies
+  $u(b)$ with right-hand side $b+k\delta+C$. Testing $b=mw_i$ for
+  $i\in I$ and $m\in\mathbb N$ already suffices.
+
+For nonnegative widths, [`FreeBudgetTest`](PrecisionBudgetZero.lean)
+uses a common integer $Z$ on the zero-width coordinates. In the reverse
+direction take their largest original capacity, or zero if none exist.
+No fixed finite vector can dominate every supply of peak zero when a
+width vanishes. The spectral transfer below requires positive widths.
+
+### A weaker sufficient hypothesis and integer budgets
+
+For $w_i,\delta>0$, [`high_precision_of_rate`](PrecisionBound.lean) allows
+
+$$
+\forall\varepsilon>0\ \exists C_\varepsilon\ \forall t,x,k,\quad
+\mathrm{target}(S,t)\le\mathrm{supply}(S,x,k)\ \Longrightarrow\
+T(t)\le (1+\varepsilon)(B(x)+k\delta)+C_\varepsilon .
+$$
+
+The constant may depend on the fixed family and tolerance. To see why
+this works, suppose a linear deficit persists along a subsequence.
+The assumed linear growth of the total input size lets us choose one
+$\eta>0$ such that shrinking sizes by $1/(1+\eta)$ preserves at least
+half that deficit. [`fixed_blocks_rate`](PrecisionRateGap.lean) uses the
+existing fixed-block argument with overhead
+$(C_\eta+\sum_i w_i)/(1+\eta)$. Rescaling the integer demands by
+$1+\eta$ and rounding down loses at most $\sum_i w_i$. The resulting
+single comparison contradicts the estimate at $\eta$.
+
+This [rate condition is equivalent](PrecisionBudgetGrid.lean) to testing
+$u(n\delta)$ against the threshold $Q=(1+\varepsilon)(n+k)\delta$ for
+every sufficiently large $n+k$, with $n,k\in\mathbb N$. In one direction
+use tolerance $\varepsilon/2$ and absorb its constant. Conversely,
+if the threshold starts at $N$, use $n=N+\lceil B(x)/\delta\rceil$.
+The rounding and shift cost at most $(1+\varepsilon)(N+1)\delta$.
+
+### Finite demand sets at each budget
+
+For fixed $Q\ge0$ retain exactly those $t$ with $Q<T(t)$ and
+$T(t)\le Q+w_i$ for every $i$ with $t_i>0$. Each satisfies
+$t_i\le\lfloor Q/w_i\rfloor+1$. Every violation contains such a
+subdemand and [reducing demands preserves the relation](PrecisionBudgetFrontier.lean).
+Thus [`FrontierRateTest`](PrecisionBudgetCriterion.lean) excludes just
+these finitely many comparisons per $(\varepsilon,n,k)$. A failure
+requires witnesses at arbitrarily large $n+k$ for one fixed positive
+tolerance. This does not give a global finite cutoff.
+
+The [Python iterator](../src/arithmetic_tensor_geometry/supply_budget.py)
+uses exact rational arithmetic. Sort by decreasing width. For each prefix
+under the threshold, add the least number of bits on the next coordinate
+that exceeds the remaining budget, and set all later coordinates to zero.
+Removing any active bit now restores the bound. Every minimal excess has
+a unique last active coordinate in this order, so it occurs exactly once.
+The iterator enumerates candidates without deciding modular reachability.
+
+### From the criterion to the lower bound
+
+[`ATG.Ordinary.high_precision_of_frontier` and `high_precision_of_budget`](PrecisionBudgetTransfer.lean)
+retain the active spectrum, even radix, growth, spectral and rated noise
+hypotheses of the ordinary lift. Either test suffices to prove
+
+$$
+\max\left(0,\sum_i w_i\log_2 d_{m,i}
+   -c_m-\delta\log_2(2+h_m)\right)=o(n_m).
+$$
+
+For $\delta>0$, [`sumPrice_peak_bounds`](PrecisionBudgetSharp.lean)
+bounds the log-sum price between $B(x)$ and $B(x)+\delta\log_2 |I|$.
+The upper gap is attained at zero capacities. Hence a geometric
+`TargetTest` implies a budget test with that additive constant.
+Normalization may increase the log-sum price. The equivalence of peak
+and budget tests does not imply the exact `TargetTest`.
+
+When one cut crosses every support and all widths equal $0<r\le\delta$,
+the **optimal constant** is $r\lfloor\log_2 |I|\rfloor$.
+The [cut bound](GeoBudgetCut.lean) gives
+$2^{\sum_i t_i}\le 2^k\sum_i 2^{x_i}$, so the integer excess over
+$k+\max_i x_i$ is at most $\lfloor\log_2 |I|\rfloor$.
+Conversely, [explicit local maps](GeoBudgetCutSharp.lean) encode that
+many bits on any nonempty support using only branch tags, with all
+$x_i=k=0$. This forces $C\ge w_i\lfloor\log_2 |I|\rfloor$ for each
+such support even if the widths differ.
+[`crossing_budget_iff` and `crossing_budget_bound`](GeoBudgetBridge.lean)
+give the sharp test and its high-precision consequence for equal widths
+in real inner product spaces, with no restriction to four sites.

@@ -4,13 +4,7 @@ import unittest
 from math import nextafter
 
 import numpy as np
-
-try:
-    import torch
-except ModuleNotFoundError as exc:
-    if exc.name != "torch":
-        raise
-    raise unittest.SkipTest("optional dependency torch is missing") from exc
+import torch
 
 from arithmetic_tensor_geometry import search_bounds, torch_backend as tb
 

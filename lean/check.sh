@@ -93,16 +93,19 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          ModHeight ModOrder ModCopies ModCompose ModAccuracy ModExact ModTrans
          ModRounding ModZero ModProduct ModPin ModTail
          PrecisionSlice PrecisionAsymptotic PrecisionLimit PrecisionBlock PrecisionGap PrecisionLoss
-         PrecisionLabels PrecisionSupply PrecisionNoise PrecisionModel PrecisionBound
+         PrecisionLabels PrecisionSupply PrecisionNoise PrecisionModel
+         PrecisionBudget PrecisionRateGap PrecisionBound
          PrecisionBranch PrecisionDigit PrecisionTruncate ModReal ModSynthesis PrecisionLift
          LiftCore LiftFlatten LiftJoin LiftSum LiftBatch LiftReal LiftCount LiftRetain
-         LiftError LiftHigh LiftRepeat LiftGrid LiftSelector LiftOrdinary
+         LiftError LiftHigh LiftRepeat LiftGrid LiftSelector GeoSupplyMono LiftOrdinary
          LiftMixed LiftMixedError LiftMixedCount LiftSeparated LiftPack
          LiftMatrixNoise LiftRates LiftShared LiftSharedSpectrum LiftSharedProof LiftSharedBound
          LiftRemainder LiftIntegral
          LiftObstruction LiftBounds LiftHistory LiftExponent LiftAssembly LiftDigits
          LiftFull LiftFullSpectrum LiftFullRates LiftFullProof LiftFullGrowth LiftFullOrder
          LiftFullCost LiftNonempty
+         PrecisionBudgetNormalize PrecisionBudgetZero PrecisionBudgetGrid PrecisionBudgetSharp
+         PrecisionBudgetFrontier PrecisionBudgetCriterion
          CompareBase CompareCompact CompareCatalyst ComparePolynomial CompareAdjoin
          CompareZorn CompareValue CompareStrict CompareSeparator CompareExtension
          CompareRaw CompareRawMaps CompareRawAdd CompareRawMul CompareDistrib
@@ -128,14 +131,14 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          LiftTailPay LiftTailStep LiftTailRec LiftTailError
          LiftTailRows LiftTailUniform LiftTailPack LiftTailWide
          LiftTailDepth LiftTailMain LiftTailNoise LiftTailExpansion
-         LiftTailDigits LiftTailBound LiftTailSpectrum
+         LiftTailDigits LiftTailBound LiftTailSpectrum PrecisionBudgetTransfer
          GeoCut GeoPower GeoDense GeoLabels GeoSupply
          GeoFactor GeoCompare GeoCapacity GeoPrice GeoFlat
          GeoBound GeoDiversity GeoLine GeoWeighted GeoExtreme
          GeoIntegrate GeoMean GeoRadial GeoEuclidean GeoGaussian
          GeoNormal GeoConvex GeoGeometry GeoIsometry GeoHull
          GeoHilbert GeoSpan GeoEnvelope GeoInvariant GeoTransport
-         GeoJensen GeoExtension GeoTransfer GeoMismatch GeoMain
+         GeoJensen GeoExtension GeoTransfer GeoMismatch GeoMain GeoBudgetCut GeoBudgetCutSharp
          GeoEndpoints GeoGrowth GeoWords GeoWordCost GeoLineEnds GeoStar
          GeoRead GeoPorts GeoRoute GeoWordRank GeoFinite GeoTarget
          GeoExtract GeoTypes GeoMenuSize GeoSelect GeoSumTest GeoLineFlat
@@ -162,7 +165,7 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          PartitionRate PartitionMixedPath
          GeoFourProjection GeoFourEnergy GeoFourMinor GeoFourRank
          GeoFourSpan GeoFourFactor GeoFourLoss GeoFourWords GeoFourChoice
-         GeoFourPrice GeoFourTarget GeoFourExample GeoFourApprox GeoFourHilbert GeoFourPacking
+         GeoFourPrice GeoFourTarget GeoFourExample GeoFourApprox GeoFourHilbert GeoFourPacking GeoBudgetBridge
          GeoFourNetwork GeoFourSchedule GeoFourEncode GeoFourRun
          GeoFourClifford GeoFourSquare GeoFourGap
          GeoFourCounterexample GeoFourMetric

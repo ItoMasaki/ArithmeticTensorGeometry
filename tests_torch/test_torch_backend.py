@@ -1,11 +1,6 @@
 import unittest
 
-try:
-    import torch
-except ModuleNotFoundError as exc:
-    if exc.name != "torch":
-        raise
-    raise unittest.SkipTest("optional dependency torch is missing") from exc
+import torch
 
 from arithmetic_tensor_geometry import SharedIndex, SharedProduct, torch_backend
 

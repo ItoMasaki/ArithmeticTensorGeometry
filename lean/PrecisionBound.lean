@@ -1,5 +1,5 @@
-import PrecisionModel
-import PrecisionGap
+import PrecisionBudget
+import PrecisionRateGap
 import PrecisionLoss
 import PrecisionNoise
 
@@ -80,11 +80,10 @@ def LiftOn (O : Spectrum S K) (lattice selector : Bool) (D : ℕ) (h : ℕ → �
       (power (target S t).entries (b m) v) (Z m v)) →
     target S t ≤ supply S x k
 
-/-- Only comparisons with a target on the left and a supply on the right
-enter the contradiction. No other comparison of prices is used. -/
-theorem high_precision_of_tests {selector : Bool} (overhead : ℝ)
-    (test : ∀ (t x : I → ℕ) (k : ℕ), target S t ≤ supply S x k →
-      ∃ i, ∑ j, (t j : ℝ) * width j ≤ (x i : ℝ) * width i + overhead + k * delta)
+/-- The relative error may be arbitrarily small with an additive
+constant depending on that tolerance. One tolerance is fixed before
+extracting the modular comparison. -/
+theorem high_precision_of_rate {selector : Bool} (test : PeakRateTest S width delta)
     (lift : LiftOn O lattice selector D h)
     (hw : ∀ i, 0 < width i) (hdelta : 0 < delta) (base : 2 ≤ D)
     (grow : Tendsto n atTop atTop) (hd : ∀ m i, 0 < d m i)
@@ -94,11 +93,18 @@ theorem high_precision_of_tests {selector : Bool} (overhead : ℝ)
       ((labels S (d m)).entries u) (Y m u)) :
     (fun m => max 0 ((∑ i, bits (d m i) * width i) -
       (c m + charge selector (h m) * delta))) =o[atTop] (fun m => (n m : ℝ)) := by
+  have constants (η : ℝ) : ∃ C : ℝ, 0 < η → ∀ t x k, target S t ≤ supply S x k →
+      demandCost width t ≤ (1+η) * (peakCost width x + (k : ℝ) * delta) + C := by
+    by_cases he : 0 < η
+    · obtain ⟨C,hC⟩ := test η he
+      exact ⟨C,fun _ => hC⟩
+    · exact ⟨0,fun h => (he h).elim⟩
+  choose overhead estimate using constants
   apply loss_of_no_gap (w := fun m => ∑ i, bits (d m i) * width i)
     (l := fun m => charge selector (h m)) (c := c) (delta := delta) grow
   intro ε he τ hτ bad
-  obtain ⟨σ,b,t,x,k,s,hσ,hb,ble,fit,budget,hx,sel,ord,gap⟩ :=
-    fixed_blocks (sizes := fun m i => bits (d (τ m) i)) (c := fun m => c (τ m))
+  obtain ⟨η,σ,b,t,x,k,s,hη,hσ,hb,ble,fit,budget,hx,sel,ord,gap⟩ :=
+    fixed_blocks_rate (sizes := fun m i => bits (d (τ m) i)) (c := fun m => c (τ m))
       (l := fun m => charge selector (h (τ m))) overhead
       selector hw hdelta (grow.comp hτ) (fun m i => bits_nonneg _ (hd _ _))
       (fun m => hc _) (fun _ => charge_nonneg _ _) (growth.comp_tendsto hτ)
@@ -116,8 +122,28 @@ theorem high_precision_of_tests {selector : Bool} (overhead : ℝ)
       filter_upwards [fit, hu.eventually (err q)] with m hm herr
       refine (hZ m hm).2 _ (fun v => ?_)
       exact (herr v).mono base (Nat.mul_le_mul_left q (ble m))
-  obtain ⟨i,hi⟩ := test t x k rel
-  exact (not_le.mpr (gap i)) hi
+  obtain ⟨i,hi⟩ := peak_at width x
+  have price := estimate η hη t x k rel
+  rw [hi] at price
+  exact (not_le.mpr (gap i)) price
+
+/-- Only comparisons with a target on the left and a supply on the right
+enter the contradiction. No other comparison of prices is used. -/
+theorem high_precision_of_tests {selector : Bool} (overhead : ℝ)
+    (test : ∀ (t x : I → ℕ) (k : ℕ), target S t ≤ supply S x k →
+      ∃ i, ∑ j, (t j : ℝ) * width j ≤ (x i : ℝ) * width i + overhead + k * delta)
+    (lift : LiftOn O lattice selector D h)
+    (hw : ∀ i, 0 < width i) (hdelta : 0 < delta) (base : 2 ≤ D)
+    (grow : Tendsto n atTop atTop) (hd : ∀ m i, 0 < d m i)
+    (growth : (fun m => ∑ i, bits (d m i)) =O[atTop] (fun m => (n m : ℝ)))
+    (hc : ∀ m, 0 ≤ c m) (bound : ∀ m, SpectralBound O width (Y m) (c m))
+    (err : ∀ q : ℕ, ∀ᶠ m in atTop, ∀ u, Noise lattice D (h m) (q * n m)
+      ((labels S (d m)).entries u) (Y m u)) :
+    (fun m => max 0 ((∑ i, bits (d m i) * width i) -
+      (c m + charge selector (h m) * delta))) =o[atTop] (fun m => (n m : ℝ)) := by
+  have peak : PeakTest S width delta overhead := (peakTest_iff_branch S).mpr test
+  exact high_precision_of_rate (selector := selector) (h := h) (peak.rate hw hdelta)
+    lift hw hdelta base grow hd growth hc bound err
 
 /-- Only lifts along the extracted subsequences enter the contradiction. -/
 theorem high_precision_on {selector : Bool} (M : Flat S width delta)
@@ -178,6 +204,7 @@ theorem divisible (M : Flat S width delta) (lift : 2 ∣ D → DiagonalLift O tr
     (RatedNoise.eventually_noise (Y := fun m => (labels S (d m)).entries) base fast err)
 
 #print axioms charge_nonneg
+#print axioms high_precision_of_rate
 #print axioms high_precision_of_tests
 #print axioms high_precision_on
 #print axioms high_precision

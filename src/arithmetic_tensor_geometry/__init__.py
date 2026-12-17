@@ -24,6 +24,12 @@ from .linear import exact_rank, flatten, restrict
 from .product import SharedIndex, SharedProduct
 from .quad import ExactFourSiteBound, four_site_bound_exact
 from .search import SpectralBounds, search_bounds
+from .supply_budget import (
+    SupplyBudget,
+    budget_capacities,
+    minimal_excess_demands,
+    normalize_supply,
+)
 
 __all__ = [
     "DiagonalWitness", "SpectralBounds", "search_bounds", "lean_certificate", "lean_error_certificate",
@@ -36,6 +42,7 @@ __all__ = [
     "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
     "GramTargetResult", "gram_target_test", "DiagonalTargetResult", "diagonal_target_test",
     "AsymmetricTargetResult", "asymmetric_target_test",
+    "SupplyBudget", "budget_capacities", "minimal_excess_demands", "normalize_supply",
     "JointCutResult", "joint_cut_test",
     "EuclideanCutCell", "EuclideanCutResult", "euclidean_cut_test",
     "exact_rank", "flatten", "restrict",

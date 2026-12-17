@@ -42,6 +42,47 @@ $$
 
 平面上では $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.11　高精度下界に必要な比較条件の簡約と任意の有限点配置における供給容量の正規化
+
+**高精度下界を導くための比較では、供給容量を分岐ごとに独立に動かす必要がありません。** 点の数は任意です。空でない有限個の分岐 $i\in I$ に共有範囲 $S_i$ と幅 $w_i>0$ を固定し、全幅を $\delta>0$、需要を $t_i$ ビット、供給容量を $x_i$ ビット、選択ビット数を $k$ とします。
+
+$$
+T(t)=\sum_i t_iw_i,\qquad B(x)=\max_i x_iw_i,\qquad
+u_i(B)=\left\lfloor B/w_i\right\rfloor .
+$$
+
+例えば幅 $(2,3,5)$、供給 $(1,4,0)$ なら最大費用は $12$ です。供給を $(6,4,2)$ に増やしても最大費用は $12$ のままで、元の供給で成立したモジュラー比較はすべて成立します。したがって、比較が成立するたびに
+
+$$
+T(t)\le B(x)+k\delta+C
+$$
+
+を示すには、**予算 $B=mw_i$（$m$ は非負整数）に対する供給 $u(B)$ だけ**を調べれば十分です。[Lean で両方向を証明](lean/PrecisionBudgetNormalize.lean)しており、加算定数 $C$ は変わりません。幅ゼロの分岐には、[共通の整数上限をもう1つ](lean/PrecisionBudgetZero.lean)使えます。高精度下界の定理には各幅の正値性が必要です。
+
+### 高精度下界のために何を証明すればよいか
+
+[高精度下界への移行定理](lean/PrecisionBudgetTransfer.lean)では、従来のスペクトル上界、成長条件、精度条件などを保ち、任意の $\varepsilon>0$ に対して $T(t)\le (1+\varepsilon)(B(x)+k\delta)+C_\varepsilon$ を示せば十分です。$C_\varepsilon$ は $t,x,k$ に依存しない定数です。この条件は[次の検査と同値](lean/PrecisionBudgetCriterion.lean)です。
+
+1. 任意の $\varepsilon>0$ に対し、十分大きい $n+k$ を持つすべての非負整数対 $(n,k)$ を考えます。供給は $u(n\delta)$、選択は $k$ ビットです。
+2. $Q=(1+\varepsilon)(n+k)\delta$ を超え、どの正の成分からも1ビット減らすと $Q$ 以下になる需要だけを列挙します。
+3. その各需要で `target S t ≤ supply S (u (n*δ)) k` が成立しないことを示します。
+
+固定した $(\varepsilon,n,k)$ ごとの候補は有限です。すべての予算を有限回で検査できるという主張は含みません。例えば、全分岐が同じカットをまたぎ、共通の幅が $0<r\le\delta$ の場合には、[最小の加算定数](lean/GeoBudgetBridge.lean)が $r\lfloor\log_2 |I|\rfloor$ と決まります。3分岐なら $r$ です。
+
+```python
+from arithmetic_tensor_geometry import (
+    budget_capacities, minimal_excess_demands, normalize_supply,
+)
+
+b = normalize_supply((2, 3, 5), (1, 4, 0))
+assert b.peak == 12 and b.capacities == (6, 4, 2)
+assert b.next_peak == 14
+assert budget_capacities((2, 3), 3) == (1, 1)
+assert sorted(minimal_excess_demands((2, 3), 3)) == [(0, 2), (1, 1), (2, 0)]
+```
+
+Python では整数と `Fraction` で正確に計算します。候補の列挙後に、モジュラー比較の可否を別途証明する必要があります。また、正規化で保存するのは最大費用です。幅と全幅がすべて1のとき、$(2,0)$ を $(2,2)$ にすると、`TargetTest` の対数和は $\log_2 5$ から $3$ に増えます。この結果だけから、任意のユークリッド4点配置での `TargetTest` は導けません。
+
 ## v0.8.10　非対称な供給容量と任意の対角線需要に対する最適評価
 
 外周4辺の供給容量を **$01,03,12,23$ の順** で個別に指定できます。対角線 $02,13$ の需要を $a,b$、選択ビットを $k$ とします。供給には対角線の0ビット分岐を2つ含めます。
@@ -1354,8 +1395,10 @@ $\epsilon=\lVert L\rVert_F/\lVert Y\rVert_F$ として、スペクトル量と�
 ```bash
 python -m pip install ".[torch]"
 python examples/optimize.py
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests_torch -v
 ```
+
+基本テストは `tests/`、PyTorch 専用のテストは `tests_torch/` に分けています。CI では Python 3.12 で両方を実行します。
 
 [最適化の例](examples/optimize.py) では、正三角形の 3 頂点と可動点を 3 本のワイヤで結びます。勾配降下で求めた可動点を重心と比較し、ワイヤの総延長が $\sqrt{3}$ に近づくことを検査します。
 
