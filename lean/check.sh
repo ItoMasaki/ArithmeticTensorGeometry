@@ -24,6 +24,10 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Compactness/Compact.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Instances/Real/Lemmas.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Topology/Order/Compact.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/Convex/Topology.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/Convex/Jensen.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/Calculus/LocalExtr/Basic.olean ||
+      ! -f .lake/build/lib/lean/Mathlib/Analysis/SpecialFunctions/ExpDeriv.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Analysis/Convex/SpecificFunctions/Basic.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Data/Fintype/Perm.olean ||
       ! -f .lake/build/lib/lean/Mathlib/Data/Nat/Log.olean ||
@@ -50,6 +54,10 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/Analysis/RCLike/Basic.olean ||
     Mathlib/Topology/Compactness/Compact.lean \
     Mathlib/Topology/Instances/Real/Lemmas.lean \
     Mathlib/Topology/Order/Compact.lean \
+    Mathlib/Analysis/Convex/Topology.lean \
+    Mathlib/Analysis/Convex/Jensen.lean \
+    Mathlib/Analysis/Calculus/LocalExtr/Basic.lean \
+    Mathlib/Analysis/SpecialFunctions/ExpDeriv.lean \
     Mathlib/Analysis/Convex/SpecificFunctions/Basic.lean Mathlib/Analysis/Complex/Basic.lean \
     Mathlib/Data/Fintype/Perm.lean Mathlib/Data/Nat/Log.lean \
     Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Topology/Sequences.lean \
@@ -161,7 +169,11 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoQuadConvex GeoQuadCycle GeoQuadDiagonal GeoQuadCrossing GeoQuadBoundary GeoQuadClifford
          GeoDualMatch GeoDualTrim GeoDualTree GeoDualPrice GeoDualOptimize
          GeoDualQuote GeoDualGeneral GeoDualCertificate
-         GeoDualRectangle GeoDualNetwork GeoDualExample)
+         GeoDualRectangle GeoDualNetwork GeoDualExample
+         GeoJointData GeoJointWeights GeoJointPayoff GeoJointMin GeoJointEntropy
+         GeoJointScale GeoJointDuality GeoJointMix GeoJointTarget GeoJointFaces
+         GeoJointWeighted GeoJointCombine GeoJointTriangle GeoJointNetwork
+         GeoJointGap GeoJointWitness GeoJointExample GeoJointExact GeoJointSharp)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

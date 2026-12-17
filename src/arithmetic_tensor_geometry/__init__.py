@@ -13,6 +13,7 @@ from .exact import (
 )
 from .exact_bounds import ExactTwoErrorBound
 from .geometry import convex_hull, diameter, half_perimeter
+from .joint import JointCutResult, joint_cut_test
 from .lean import lean_certificate, lean_error_certificate
 from .linear import exact_rank, flatten, restrict
 from .product import SharedIndex, SharedProduct
@@ -27,5 +28,6 @@ __all__ = [
     "convex_hull_exact", "diameter_exact", "half_perimeter_exact",
     "ExactFourSiteBound", "four_site_bound_exact",
     "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
+    "JointCutResult", "joint_cut_test",
     "exact_rank", "flatten", "restrict",
 ]

@@ -2334,3 +2334,119 @@ optimal share. Otherwise the routine uses the better endpoint. A sign
 that cannot be resolved raises `ValueError`. The [tests](../tests/test_dual_quote.py)
 include the exact masses, asymmetric optima, nonzero alternating mass,
 repeated sites, relabeling and invalid inputs.
+
+## Simultaneous four-site cut bounds (v0.8.5)
+
+### A single distribution for seven cuts
+
+Fix finite demand labels $(T_a,t_a)$, a nonempty finite family of
+supply branches $(S_i,x_i)$ and $k$ selector bits. Keep repeated branches.
+Let $c_j(U)$ be one if $U$ meets both sides of cut $j$ and zero otherwise.
+For the four singleton cuts and $01\mid23$, $02\mid13$, $03\mid12$, put
+
+$$
+A_{ji}=k+x_i c_j(S_i)-\sum_a t_a c_j(T_a),\qquad
+r_j(p)=H_2(p)+\sum_i p_i A_{ji}.
+$$
+
+At positive total width $\delta$, [folding complementary cuts](GeoJointWeights.lean)
+and dividing their masses by $\delta$ gives a probability $q$ on these seven
+rows. Every such $q$ occurs at unit width. [`joint_margin_eq`](GeoJointScale.lean)
+identifies the normalized supply minus demand price with
+
+$$
+(R-T)/\delta=F(q)=\log_2\sum_i 2^{\sum_j q_j A_{ji}} .
+$$
+
+Both prices vanish at zero width. For any finite nonempty row and column
+sets, [`joint_saddle`](GeoJointDuality.lean) proves the attained equality
+
+$$
+\min_q F(q)=\max_p \min_j r_j(p).
+$$
+
+The [entropy inequality](GeoJointEntropy.lean) gives
+$\sum_j q_j r_j(p)\le F(q)$, with equality at the Gibbs weights of the
+column scores. For the reverse bound, [minimize the exponential sum](GeoJointMin.lean)
+on the closed simplex and differentiate along the segment to each
+vertex. Even at a boundary minimum the right derivatives are nonnegative.
+Consequently its Gibbs distribution earns at least the minimum on each
+row, with equality on every row of positive weight.
+
+[`four_joint_threshold_iff`](GeoJointTarget.lean) characterizes all
+uniform estimates $T+b\delta\le R$ by the seven inequalities $r_j(p)\ge b$.
+With $b=0$ and the same menu on both sides, `four_joint_target_iff`
+quantifies over all valid modular comparisons. The distribution may
+depend on the comparison but must be common to all seven directions.
+The resulting bound [also applies](GeoJointTarget.lean) to real inner
+product placements. Necessity here concerns the full cut simplex.
+
+### Combining the three balanced directions
+
+For each balanced cut $L$, a [valid comparison supplies a distribution](GeoJointFaces.lean)
+$p_L$ covering $L$ and the four singleton cuts. For any mixture
+$p=\sum_L w_Lp_L$, the [entropy gain](GeoJointMix.lean)
+$G=H_2(p)-\sum_L w_L H_2(p_L)$ is nonnegative and
+
+$$
+r_j(p)=G+\sum_L w_L r_j(p_L).
+$$
+
+The singleton inequalities survive automatically. [`four_mixture_iff`](GeoJointCombine.lean)
+tests just the three remaining rows for this mixture. For actual
+unoriented masses $m_j$, [`four_weighted_surplus`](GeoJointWeighted.lean)
+retains the signed bound $R-T\ge\sum_j m_j r_j(p)$. Discarding positive
+surpluses gives the correction in `four_mixture_residual`,
+
+$$
+T\le R+\sum_{j\text{ balanced}}m_j\max(0,-r_j(p)).
+$$
+
+[`four_triangle_menu_target`](GeoJointTriangle.lean) needs no additional
+numerical hypothesis. After relabeling, every support may be a subset
+of $012$, the triple $123$, the full set, or any singleton. A tree
+measure preserves all these widths simultaneously. In contrast,
+[`Clifford.square_faces_not_joint`](GeoJointExample.lean) shows that
+the three separate five-row certificates need not yield a seven-row
+certificate. The Hamming square violates the unrestricted cut claim
+and leaves the general Euclidean question open.
+
+### An exact optimum and a strict improvement
+
+In order $02,13,01,23,03,12$, take $t=(8,8,1,1,1,1)$, six 21-bit branches
+and $k=1$. [`route_labels`](GeoJointNetwork.lean) realizes the comparison.
+On the cyclic $3\times4$ rectangle the total width is 7, demand is 94,
+and the supply mass is 74752 before the selector. The [minimum split
+mass](GeoJointGap.lean) from v0.8.4 is $17408\cdot2^{16/7}>74752$.
+Yet the [simple distribution](GeoJointWitness.lean) with probability
+$1/4$ per diagonal and $1/8$ per side guarantees $94+35/4\le R$.
+[`rectangle_separation`](GeoJointExample.lean) verifies the comparison,
+the improvement and the failure of every diagonal split on the same placement.
+
+The [optimal distribution](GeoJointExact.lean) has probability $8/21$
+per diagonal and $5/84$ per side. [`sharp_margin`](GeoJointSharp.lean)
+gives the exact largest uniform margin
+
+$$
+b_*=\frac32+\log_2(84/5)-\frac{16}{21}\log_2(32/5).
+$$
+
+For total diagonal probability $d$, averaging the four singleton rows
+bounds $b-H_2(p)$ by $3/2$. Averaging the $01$ and $03$ rows bounds it
+by $3/2+(21/2)(d-16/21)$. The entropy inequality gives
+$H_2(p)\le\log_2(84/5)-d\log_2(32/5)$. The two resulting affine bounds
+meet at $d=16/21$, where the displayed distribution attains both.
+
+### Checking a fixed comparison in Python
+
+[`joint_cut_test`](../src/arithmetic_tensor_geometry/joint.py) searches
+for witnesses using floating point, then normalizes them to exact rational
+distributions. Both can be supplied directly to replay a result. The
+[integer bounds](../src/arithmetic_tensor_geometry/_joint_bounds.py)
+round the minimum row surplus down and the log mass up. A nonnegative
+lower endpoint certifies the price inequality on the entire simplex.
+A negative upper endpoint gives a violating cut distribution. Otherwise
+the result is undecided. Precision controls endpoint rounding and the
+search budget controls candidate selection. The arithmetic implementation
+is covered by Python tests, including the exact margin above. The Lean
+proofs concern the mathematical inequalities independently of the search.
