@@ -14,6 +14,7 @@ from .exact import (
 )
 from .exact_bounds import ExactTwoErrorBound
 from .geometry import convex_hull, diameter, half_perimeter
+from .gram import ExactFourSiteGram, four_cut_gram_exact, four_site_gram_exact
 from .joint import JointCutResult, joint_cut_test
 from .lean import lean_certificate, lean_error_certificate
 from .linear import exact_rank, flatten, restrict
@@ -28,6 +29,7 @@ __all__ = [
     "convex_hull", "diameter", "half_perimeter",
     "convex_hull_exact", "diameter_exact", "half_perimeter_exact",
     "ExactFourSiteBound", "four_site_bound_exact",
+    "ExactFourSiteGram", "four_site_gram_exact", "four_cut_gram_exact",
     "ExactFourSiteQuote", "four_site_quote_exact", "optimize_four_site_quote_exact",
     "JointCutResult", "joint_cut_test",
     "EuclideanCutCell", "EuclideanCutResult", "euclidean_cut_test",

@@ -177,7 +177,10 @@ modules=(LocalMaps Bounds Restriction Normalization Geometry Scalars Replay
          GeoRegionDistance GeoRegionSquare GeoRegionLimit GeoRegionIndex
          GeoRegionChord GeoRegionData GeoRegionGrid GeoRegionRefine
          GeoRegionVertices GeoRegionDuality GeoRegionBound GeoRegionTarget
-         GeoRegionBias GeoRegionClifford GeoRegionExample GeoRegionReplay)
+         GeoRegionBias GeoRegionClifford GeoRegionExample GeoRegionReplay
+         GeoGramData GeoGramMinors GeoGramMetric GeoGramNegative
+         GeoGramRank GeoGramRealize GeoGramCut GeoGramWidths GeoGramFull
+         GeoGramInterval GeoGramScale GeoGramExamples GeoGramAmbiguity)
 for name in "${modules[@]}"; do
   lean -DwarningAsError=true -R "$proofs" -o "$out/$name.olean" "$proofs/$name.lean" | tee -a "$out/log"
 done

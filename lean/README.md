@@ -2545,3 +2545,82 @@ each region. The final decision uses rational lower bounds. Supplying
 the branch distributions explicitly bypasses the search. A negative
 lower bound leaves the Euclidean question open. The test concerns prices
 for the specified menu and does not establish a modular comparison.
+
+## Euclidean realization of four-site distances (v0.8.7)
+
+### The anchored Gram test
+
+[`DistanceData`](GeoGramData.lean) assumes a symmetric, nonnegative
+four-by-four real table $D$ with zero diagonal. Distinct labels may
+coincide. With anchor 0 form the matrix
+
+$$
+G_{ij}=(D_{0i}^2+D_{0j}^2-D_{ij}^2)/2,\qquad i,j=1,2,3.
+$$
+
+[`realizable_iff_rank`](GeoGramRealize.lean) proves that $D$ is realized
+in $\mathbb R^n$ exactly when $G$ is positive semidefinite and has rank at
+most $n$. The inner products of the differences from the anchor give
+necessity. For sufficiency [`gram_factor_dim`](GeoGramRank.lean) uses a
+factorization $G=B^\mathsf{T}B$, takes an orthonormal basis of the column
+span and pads with zeros as needed. Inserting the origin recovers all
+six distances. The proof includes rank zero.
+
+For a real symmetric matrix of order three,
+[`gram3_psd_iff`](GeoGramMinors.lean) checks all seven principal minors.
+The determinant of $G+tI$ is strictly positive for every $t>0$ if all
+these minors are nonnegative, ruling out negative eigenvalues.
+[Heron's identity](GeoGramMetric.lean) makes the order-two minors
+nonnegative under the triangle inequalities, which every nonnegative cut
+measure satisfies. Thus for cut distances a negative determinant excludes
+every Hilbert placement, zero permits a planar one, and positive requires
+exactly three dimensions. [`gram_implies_region`](GeoGramCut.lean)
+recovers the v0.8.6 product restrictions. The [three-spoke star](GeoGramExamples.lean)
+satisfies those restrictions but its Gram determinant is $-4$.
+
+### A certificate for failure
+
+For any $w$ with $\sum_i w_i=0$, write $v=(w_1,w_2,w_3)$. Then
+
+$$
+\sum_{i,j} w_i w_j D_{ij}^2=-2v^\mathsf{T}Gv.
+$$
+
+[`distanceGram_obstruction_iff`](GeoGramNegative.lean) proves that a
+strictly positive left side is a complete obstruction. This criterion
+also shows that relabeling or changing the anchor preserves feasibility.
+The [Python implementation](../src/arithmetic_tensor_geometry/gram.py)
+accepts distances, squared distances or the seven unoriented cut masses.
+[Symmetric elimination](../src/arithmetic_tensor_geometry/_gram_factor.py)
+keeps a change of basis for lifting any negative direction. A zero pivot
+with a nonzero off-diagonal entry supplies a strict witness too. On
+success the factor gives coordinates in minimum dimension. Floating
+inputs are interpreted at their stored binary values. The Python code
+is tested independently of the Lean proofs.
+
+### Which widths do the distances determine?
+
+[`cut_width_interval`](GeoGramInterval.lean) gives all possible full
+widths of cut measures with fixed pair data. Let $T_i$ be half the
+perimeter of the triangle opposite site $i$, and $C_{ij}$ half the
+length of the four-cycle crossing the partition $ij\mid k\ell$. At
+full width $\delta$ the [inverse formulas](GeoGramScale.lean) are
+
+$$
+s_i=\delta-T_i,\qquad a_{ij}=C_{ij}-\delta .
+$$
+
+Nonnegativity is equivalent to $\max_i T_i\le\delta\le\min_{ij}C_{ij}$.
+The interval is nonempty exactly when the triangle inequalities hold.
+For [six unit distances](GeoGramAmbiguity.lean) the interval is
+$[3/2,2]$, although the common Gram determinant is $1/2$.
+
+All [proper support widths](GeoGramWidths.lean) already agree for
+measures with identical pair data. If a Hilbert placement exists,
+[`unique_geometric_width`](GeoGramScale.lean) picks out exactly one
+geometric full width in the cut interval. A singleton interval therefore
+settles full compatibility once the pairs are realizable.
+[`GramFull`](GeoGramFull.lean) tests the remaining equality using any
+one three-dimensional realization. The resulting `gram_target_iff`
+reduces the geometric target question to a condition on full profiles.
+It leaves the price inequality for arbitrary comparisons open.

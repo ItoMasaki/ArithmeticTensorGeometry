@@ -42,6 +42,60 @@ $$
 
 $\Delta(I)$ は対象点の凸包の周長の半分です。線分の場合はその長さ、1 点の場合は 0 です。コストの単位はビットと座標の長さの単位の積です。
 
+## v0.8.7　グラム行列の半正定値性を利用したユークリッド4点配置の実現可能性判定
+
+**6つの距離から、配置できるか、最低何次元が必要かを判定できます。** 配置できる場合は座標を、できない場合は反証に使える4つの重みを返します。頂点の重複も許します。
+
+対称で対角成分がゼロの非負の距離表 $D$ に対し、点0を原点にして次の行列を作ります。
+
+$$
+G_{ij}=\frac{D_{0i}^2+D_{0j}^2-D_{ij}^2}{2},\qquad i,j\in\{1,2,3\}.
+$$
+
+[`realizable_iff_rank`](lean/GeoGramRealize.lean) で、$\mathbb R^n$ に実現できることと、$G$ が半正定値かつ $\operatorname{rank}G\le n$ であることの同値性を証明しました。[三角不等式が成立する場合](lean/GeoGramMetric.lean)は、行列式の符号だけで判定できます。任意の入力では行列式が正でも実現不能な場合があるため、Python ではグラム分解を使います。
+
+| 4点の距離 | $\det G$ | 最小次元 |
+| --- | ---: | --- |
+| 3本の枝が各1の星形 | $-4$ | 実現不能 |
+| Hamming 正方形 | $-16$ | 実現不能 |
+| 単位正方形 | $0$ | 2 |
+| 一辺1の正四面体 | $1/2$ | 3 |
+
+[星形の例](lean/GeoGramExamples.lean)は v0.8.6 の積の制約を満たしますが、中心から3点までの距離を1、3点間の距離をすべて2とするユークリッド配置は存在しません。
+
+### Python での厳密判定
+
+```python
+from arithmetic_tensor_geometry import four_site_gram_exact, four_cut_gram_exact
+
+# 距離の順は 01, 02, 03, 12, 13, 23。ここでは距離の2乗を渡す
+square = four_site_gram_exact([1, 2, 1, 1, 2, 1], squared=True)
+print(square.dimension, square.planar, square.determinant)  # 2 True 0
+print(square.coordinates)  # ((0, 0), (1, 0), (1, 1), (0, 1))
+
+# カット重みの順は 0, 1, 2, 3, 01, 02, 03
+star = four_cut_gram_exact([1, 1, 1, 0, 0, 0, 0])
+print(star.realizable, star.determinant)  # False -4
+print(star.obstruction)                   # (-1/3, -1/3, -1/3, 1)
+print(star.obstruction_energy)            # 2/3
+```
+
+[`four_site_gram_exact`](src/arithmetic_tensor_geometry/gram.py) は4×4の距離表も受け付けます。浮動小数点数は格納された値をそのまま有理数に変換します。平面上にあるかを判定する際は、整数の平方距離や `sympy.sqrt(2)` などの厳密な値を推奨します。反証ベクトル $w$ は $\sum_i w_i=0$ かつ $\sum_{i,j}w_iw_jD_{ij}^2>0$ を満たします。[この判定は基準点の選択に依存しません](lean/GeoGramNegative.lean)。
+
+### 6距離と4点全体の幅
+
+6距離が決まれば、3点以下の共有範囲の幅はすべて決まります。4点全体の幅 $\delta$ について、同じ距離を与える非負カット重みが存在する[必要十分条件](lean/GeoGramInterval.lean)は次の通りです。
+
+$$
+\max_{\text{4通りの三角形}}\frac{\text{周長}}2
+\le \delta \le
+\min_{\text{3通りの4点巡回路}}\frac{\text{周長}}2 .
+$$
+
+例えば6距離がすべて1なら、カット重みの全幅は [`3/2` から `2` まで](lean/GeoGramAmbiguity.lean) の任意の値を取れます。一方、[ユークリッド配置から得られる全幅は一意](lean/GeoGramScale.lean)です。`cut_width_interval` で許容区間を取得し、`cut_masses(width)` で指定した全幅に対応する7重みを復元できます。平面に配置できる場合は `planar_width` で凸包の半周長も計算できます。
+
+[`gram_target_iff`](lean/GeoGramFull.lean) は、距離の実現可能性と幾何学的な全幅の一致を条件に、4点の `TargetTest` を3次元の配置に帰着します。あらゆるモジュラー比較について価格不等式を証明する課題は残ります。
+
 ## v0.8.6　ユークリッド距離の制約を利用した同時カット評価の強化
 
 **実内積空間の任意の4点配置で、Clifford 比較の需要価格 $T$ と供給価格 $R$ が $T+4\delta\le R$ を満たすことを証明しました。** $\delta$ は4点全体の幅です。v0.8.5 で全カット重みに共通する分布を選べなかった例を、ここでは6領域に分け、2種類の分布で評価します。
